@@ -1,0 +1,64 @@
+\chapter{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
+\label{chap:ket_luan}
+
+Chương cuối tổng kết các đóng góp chính của đồ án, nhận diện các hạn chế và đề xuất hướng phát triển trong tương lai.
+
+\section{Tổng kết đóng góp}
+\label{sec:contributions}
+
+Đồ án liên ngành đã hoàn thành trọn vẹn bốn mục tiêu đặt ra. Về mặt lý thuyết, đồ án đã tổng hợp thành công nền tảng toán học của cực đại hóa Submodular, thuật toán Soft Actor-Critic và khung mô hình gợi ý tập hợp SRS \cite{nguyen2025srs}, trình bày có hệ thống qua toàn bộ các phương trình cốt lõi.
+
+\medskip
+
+Về tái lập thực nghiệm, đồ án đã tái lập chính xác kết quả trên tập Amazon Beauty với mức tương đồng khoảng 99\% so với bài báo gốc trên mọi chỉ số ($HR@10 = 0{,}0890$ so với $0{,}0899$; $NDCG@10 = 0{,}0517$ so với $0{,}0522$; $ILD = 0{,}5660$ so với $0{,}5622$). Kết quả này khẳng định tính chính xác của toàn bộ pipeline đã xây dựng.
+
+\medskip
+
+Về mở rộng đánh giá, đồ án đã thử nghiệm thành công thuật toán SRS trên tập Amazon Sports \& Outdoors --- miền dữ liệu hoàn toàn mới với quy mô lớn hơn 1,6 lần và độ thưa thớt cao hơn. Kết quả cho thấy mô hình SRS duy trì hiệu quả đa dạng hóa ($ILD$ tăng $+0{,}6\%$ so với baseline) mà gần như không đánh đổi độ chính xác ($HR@10$ tương đương baseline), chứng minh tính tổng quát hóa của cơ chế Submodular RL.
+
+\medskip
+
+Về hạ tầng kỹ thuật, đồ án đã phát triển bộ công cụ tự động hóa gồm script huấn luyện tổng quát \texttt{run\_icsr.py} và script ánh xạ dữ liệu \texttt{create\_id\_maps.py}, đồng thời linh hoạt hóa đường dẫn và tương thích thư viện, giúp mã nguồn hoạt động ổn định trên nhiều nền tảng khác nhau.
+
+Về minh họa vận hành, đồ án đã xây dựng webdemo cho Beauty và Sports, kết nối các checkpoint đã huấn luyện với giao diện tương tác. Ứng dụng cho phép chọn hồ sơ, xem hai danh sách ICSRec top-$k$/SRS trên cùng tập ứng viên, bổ sung tương tác và đối chiếu kết quả trước/sau. Bộ ảnh và dữ liệu truy vết đi kèm giúp kiểm chứng luồng suy luận theo lịch sử. Kết quả kiểm thử tích hợp hỗ trợ sử dụng bản demo trong trình diễn cục bộ, không thay thế đánh giá chất lượng mô hình trên toàn tập.
+
+\section{Hạn chế}
+\label{sec:limitations}
+
+Đồ án tồn tại một số hạn chế cần được nhận diện rõ ràng. Thứ nhất, toàn bộ thực nghiệm chỉ được thực thi với một seed ngẫu nhiên duy nhất (seed = 42), chưa thực hiện nhiều lần chạy (multi-run) để tính trung bình thống kê và khoảng tin cậy. Do đó, không thể khẳng định chắc chắn ý nghĩa thống kê của các chênh lệch nhỏ quan sát được (ví dụ $+0{,}2\%$ HR trên Sports).
+
+\medskip
+
+Thứ hai, đồ án chưa thực hiện ablation study (nghiên cứu triệt tiêu) với giá trị $\alpha$ cố định để phân tách rõ ràng đóng góp riêng của thành phần Học tăng cường so với thành phần Submodular. Bài báo gốc \cite{nguyen2025srs} có thực hiện phân tích này trong Bảng 3, nhưng do giới hạn thời gian GPU trên Kaggle, đồ án chưa tái lập được.
+
+\medskip
+
+Thứ ba, đồ án tập trung kiểm chứng với siêu tham số chuẩn bài báo mà chưa tiến hành tinh chỉnh sâu trọng số phạt Submodular $\lambda_{\text{rank}}$ hay thử nghiệm các kiến trúc mã hóa trạng thái thay thế (ví dụ: Transformer thay GRU). Việc tinh chỉnh siêu tham số riêng cho từng tập dữ liệu có thể cải thiện thêm kết quả trên Sports.
+
+\medskip
+
+Thứ tư, đồ án chưa báo cáo chỉ số $Recall@m$ (khả năng triệu hồi tại bước truy xuất với $m = 200$ ứng viên) để đánh giá riêng biệt chất lượng bộ truy xuất ICSRec-SAS trước khi vào Giai đoạn 3 Submodular. Chỉ số này giúp phân tách rõ hơn đóng góp của từng giai đoạn.
+
+\section{Hướng phát triển tương lai}
+\label{sec:future_work}
+
+Dựa trên các hạn chế đã nhận diện, một số hướng phát triển tiềm năng được đề xuất cho nghiên cứu tiếp theo.
+
+\medskip
+
+Trước hết, cần thực hiện đánh giá đa seed với ít nhất 3--5 seed ngẫu nhiên khác nhau và báo cáo kết quả dưới dạng trung bình $\pm$ độ lệch chuẩn để tăng cường độ tin cậy thống kê. Bên cạnh đó, việc thực hiện ablation study với $\alpha$ cố định (ví dụ $\alpha \in \{0{,}5; 0{,}7; 0{,}9; 1{,}0\}$) sẽ giúp hiểu rõ hơn vai trò của từng thành phần trong mô hình.
+
+\medskip
+
+Về mặt mở rộng tập dữ liệu, nghiên cứu có thể thử nghiệm bổ sung trên các tập dữ liệu quy mô lớn khác như MovieLens-1M, Amazon Toys \& Games, hoặc các tập dữ liệu RetailRocket chứa dữ liệu tương tác thương mại điện tử thực tế.
+
+\medskip
+
+Về mặt cải tiến mô hình, một hướng đầy tiềm năng là tích hợp biểu diễn ngữ nghĩa sản phẩm trích xuất từ các Mô hình Ngôn ngữ Lớn để nâng cao chất lượng hạt nhân tương đồng $\kappa_\theta$. Các LLM có thể cung cấp vector nhúng ngữ nghĩa phong phú hơn so với vector nhúng ID thuần túy, giúp phân biệt tốt hơn giữa các sản phẩm thuộc các danh mục lân cận.
+
+\medskip
+
+Cuối cùng, việc phát triển hệ thống gợi ý tập hợp kết hợp tích hợp đồng thời nội dung sản phẩm, hành vi người dùng và ngữ nghĩa văn bản là một hướng nghiên cứu dài hạn có giá trị ứng dụng cao trong các nền tảng thương mại điện tử hiện đại.
+
+
+Đối với webdemo, hướng phát triển tiếp theo là lưu bền vững các cặp kết quả trước/sau, bổ sung kiểm thử tải và quản lý phiên cho nhiều người dùng, đồng thời cải thiện cơ chế xử lý metadata thiếu và ảnh ngoài không truy cập được. Nếu bổ sung gợi ý có điều kiện theo từ khóa, cần xây dựng và đánh giá như một cấu hình mô hình mới, tách khỏi luồng thực nghiệm dùng vector lịch sử hiện tại.

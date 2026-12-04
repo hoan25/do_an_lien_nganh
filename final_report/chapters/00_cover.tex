@@ -1,0 +1,57 @@
+\begin{titlepage}
+    % --- 1. CẤU HÌNH LỀ RIÊNG CHO TRANG BÌA ---
+    \newgeometry{top=2cm, bottom=2cm, left=3cm, right=2cm}
+    \thispagestyle{empty} 
+
+    % --- 2. VẼ KHUNG VIỀN ---
+    \begin{tikzpicture}[overlay,remember picture]
+        \draw [line width=2pt]
+        ($ (current page.north west) + (2.0cm,-2.0cm) $)
+        rectangle
+        ($ (current page.south east) + (-1.5cm,2.0cm) $);
+    \end{tikzpicture}
+    
+    \begin{center}
+        \vspace*{-0.5cm}
+        
+        % --- HEADER ---
+        \textbf{\large BỘ GIÁO DỤC VÀ ĐÀO TẠO}\\
+        \vspace{0.2cm}
+        \textbf{\LARGE ĐẠI HỌC PHENIKAA}\\
+        
+        
+        \vspace{0.5cm}
+        
+        % --- LOGO ---
+        \includegraphics[width=0.41\textwidth]{figures/pka_logo.png} 
+        
+        \vspace{0.7cm}
+        
+        % --- TIÊU ĐỀ BÁO CÁO ---
+        {\textbf{\fontsize{20}{24}\selectfont }} \\[0.3cm]
+        {\textbf{\Large ĐỒ ÁN LIÊN NGÀNH }} \\[0.2cm]
+        {\textbf{\Large NGÀNH: KHOA HỌC MÁY TÍNH}}
+        
+        % Dùng vfill để đẩy giãn khoảng cách này ra tự động
+        \vfill
+
+        % --- TÊN ĐỀ TÀI ---
+        {\textbf{\LARGE ĐỀ TÀI}} \\[0.5cm]
+        {\textbf{\LARGE SRS: Học tăng cường hỗ trợ tính
+Submodular cho Gợi ý Tập hợp Sản phẩm}}
+        
+        % Dùng vfill để đẩy bảng xuống thấp hơn một chút cho cân
+        \vfill
+ {\large \textbf{Người thực hiện: Nguyễn Như Hoàn}}\\[0.2cm]
+ {\Large \textbf{Mã sinh viên: 23010001}}\\
+             {\Large \textbf{Giảng viên hướng dẫn: TS.Hà Thị Kim Dung }} \\[0.2cm]
+        \vfill
+        
+        % --- FOOTER ---
+        \textbf{Hà Nội, năm 2026}
+        \vspace{0.5cm} % Cách đáy trang một chút
+        
+    \end{center}
+    
+    \restoregeometry
+\end{titlepage}

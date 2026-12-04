@@ -1,0 +1,186 @@
+\chapter{CƠ SỞ LÝ THUYẾT VÀ MÔ HÌNH SRS}
+\label{chap:ly_thuyet}
+
+Chương này trình bày chi tiết nền tảng toán học và kiến trúc ba giai đoạn của mô hình SRS \cite{nguyen2025srs}, bao gồm hình thành bài toán, lý thuyết Submodular, thuật toán lựa chọn tham lam và mạng chính sách Học tăng cường Actor-Critic.
+
+\section{Hình thành Bài toán Gợi ý Tập hợp}
+\label{sec:slate_formulation}
+
+Trong bài toán gợi ý tập hợp sản phẩm, hệ thống xem xét một người dùng $u$ với lịch sử tương tác tuần tự $H_u = [i_{t-h}, \dots, i_{t-1}]$ gồm $h$ sản phẩm tương tác gần nhất. Từ toàn bộ danh mục sản phẩm $\mathcal{I}$, một bộ truy xuất rút gọn tập ứng viên $V = C(u, q) \subset \mathcal{I}$ có kích thước $|V| = m$.
+
+\medskip
+
+Mục tiêu là tìm kiếm một tập con $S^* \subseteq V$ chứa đúng $k$ sản phẩm ($|S^*| = k, k \ll m$) sao cho tối ưu hóa hàm mục tiêu chất lượng tập hợp $F_\theta(S \mid u, \alpha)$ \cite{nguyen2025srs}:
+\begin{equation}
+    S^* = \arg\max_{S \subseteq V, |S|=k} F_\theta(S \mid u, \alpha)
+    \label{eq:slate_formulation}
+\end{equation}
+Trong Phương trình~\eqref{eq:slate_formulation}, $u$ đại diện cho người dùng cùng lịch sử tương tác $H_u$; $V$ là tập hợp $m$ sản phẩm ứng viên ($m = 200$); $k$ là kích thước danh sách gợi ý cuối cùng ($k = 10$); $F_\theta$ biểu thị hàm đánh giá chất lượng cấp độ tập hợp phụ thuộc vào tham số $\theta$; và $\alpha \in [0, 1]$ là tham số điều khiển sự đánh đổi giữa độ phù hợp cá nhân hóa và độ đa dạng nội bộ.
+
+\section{Khung làm việc Ba Giai đoạn}
+\label{sec:three_stage}
+
+Mô hình SRS được thiết kế theo dạng mô-đun ba giai đoạn độc lập nhằm phân tách quá trình tìm kiếm ứng viên diện rộng với quá trình tối ưu hóa danh sách gợi ý cuối cùng \cite{nguyen2025srs}.
+
+Giai đoạn đầu sử dụng mô hình gợi ý tuần tự dày đặc ICSRec-SAS \cite{hsu2024icsrec} để trích xuất $m = 200$ sản phẩm ứng viên từ danh mục $\mathcal{I}$ dựa trên $h = 20$ sản phẩm tương tác gần nhất của người dùng. Mô hình ICSRec được huấn luyện sẵn (Pre-trained) và đóng băng hoàn toàn (Frozen) trong quá trình huấn luyện Học tăng cường ở Giai đoạn 3. Thiết kế đóng băng này đảm bảo tính ổn định của không gian nhúng sản phẩm, tránh hiện tượng phân phối ứng viên thay đổi trong quá trình học.
+
+Giai đoạn hai tính toán điểm số phù hợp $r_u(i)$ cho từng sản phẩm ứng viên $i \in V$. Đối với mô hình truy xuất dày đặc ICSRec-SAS, điểm tích vô hướng từ chỉ mục FAISS \cite{johnson2019faiss} được sử dụng trực tiếp làm thước đo độ phù hợp $r_u(i)$. Do ICSRec được huấn luyện với hàm tổn thất full-softmax, các điểm truy xuất đã là ước lượng phù hợp được hiệu chuẩn, không cần thêm bước xếp hạng lại riêng biệt. Thiết kế này có ý nghĩa là Giai đoạn 2 được thu gọn vào Giai đoạn 1, giảm chi phí tính toán.
+
+Giai đoạn ba là phần cốt lõi của SRS, nơi tác tử Học tăng cường Soft Actor-Critic (SAC) \cite{haarnoja2018sac} đưa ra hành động $(\alpha_t, \eta_t)$, kết hợp với thuật toán lựa chọn tham lam chú trọng độ đa dạng để xây dựng danh sách gợi ý cuối cùng $S$ gồm $k = 10$ sản phẩm. Tham số $\alpha_t$ kiểm soát mức đánh đổi giữa phù hợp và đa dạng, trong khi $\eta_t$ kiểm soát mức khám phá ngẫu nhiên trong quá trình huấn luyện.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/srs_pipeline.png}
+    \caption{Cấu trúc mô-đun ba giai đoạn nối tiếp nhau của hệ thống SRS \cite{nguyen2025srs}. Giai đoạn 1 (ICSRec-SAS) truy xuất ứng viên, Giai đoạn 2 tính điểm phù hợp, Giai đoạn 3 (Submodular+RL) xây dựng danh sách cuối cùng.}
+    \label{fig:srs_pipeline}
+\end{figure}
+
+\section{Lý thuyết Submodular và Hàm Mục tiêu Tập hợp}
+\label{sec:submodular_theory}
+
+Tính chất Submodular đóng vai trò là nền tảng toán học cho thuộc tính lợi ích giảm dần khi lựa chọn tập hợp sản phẩm \cite{nemhauser1978submodular}.
+
+\begin{definition}[Tính chất Submodular \cite{nemhauser1978submodular}]
+Cho tập cơ sở $V$. Một hàm tập hợp $F: 2^V \rightarrow \mathbb{R}_+$ được gọi là submodular khi và chỉ khi với mọi tập con $A \subseteq B \subseteq V$ và với mọi phần tử $e \notin B$, điều kiện lợi ích biên thỏa mãn:
+\begin{equation}
+    F(e \mid A) = F(A \cup \{e\}) - F(A) \ge F(B \cup \{e\}) - F(B) = F(e \mid B)
+    \label{eq:submodular_def}
+\end{equation}
+trong đó $F(e \mid A)$ biểu thị mức đóng góp bổ sung (Lợi ích biên --- Marginal Gain) khi thêm phần tử $e$ vào tập hợp nhỏ $A$ so với khi thêm chính phần tử đó vào tập hợp lớn hơn $B$.
+\end{definition}
+
+Bài báo SRS \cite{nguyen2025srs} đề xuất hàm mục tiêu phạt Submodular từng cặp (Pairwise Submodular Penalty Objective):
+\begin{equation}
+    F_\theta^{\text{sub}}(S \mid u, \alpha) = \alpha \sum_{i \in S} r_u(i) - (1 - \alpha) \sum_{\{i,j\} \subseteq S} \kappa_\theta(i, j)
+    \label{eq:sub_objective}
+\end{equation}
+Trong Phương trình~\eqref{eq:sub_objective}, $\sum_{i \in S} r_u(i)$ là tổng điểm phù hợp dạng mô-đun của các sản phẩm trong $S$; $(1 - \alpha) \sum_{\{i,j\} \subseteq S} \kappa_\theta(i, j)$ là tổng hình phạt dư thừa tính trên tất cả các cặp sản phẩm phân biệt $\{i, j\}$ bên trong $S$; và $\alpha \in [0, 1]$ là trọng số điều khiển đánh đổi giữa phù hợp và đa dạng.
+
+Hạt nhân tương đồng sản phẩm $\kappa_\theta(i, j)$ được định nghĩa theo dạng RBF dựa trên khoảng cách Cosine \cite{nguyen2025srs}:
+\begin{equation}
+    \kappa_\theta(i, j) = \exp \left( - \frac{1 - \cos(e_i, e_j)}{\sigma} \right), \quad \sigma = \exp(\log \sigma)
+    \label{eq:rbf_kernel}
+\end{equation}
+Trong Phương trình~\eqref{eq:rbf_kernel}, $e_i, e_j \in \mathbb{R}^d$ là các vector nhúng của sản phẩm $i$ và $j$ ($d = 64$); $\cos(e_i, e_j) = \frac{e_i^\top e_j}{\|e_i\| \|e_j\|}$ là độ tương đồng Cosine; và $\sigma > 0$ là tham số tỉ lệ độ rộng hạt nhân RBF có thể học được. Vì $\kappa_\theta(i, j) \ge 0$, việc chọn thêm một sản phẩm tương tự các sản phẩm đã chọn trước đó sẽ làm gia tăng hình phạt dư thừa, từ đó làm giảm điểm số tổng thể của tập hợp --- đây chính là cơ chế đa dạng hóa cốt lõi của SRS.
+
+\section{Thuật toán Lựa chọn Tham lam}
+\label{sec:greedy_selection}
+
+Lợi ích biên $\Delta_{\text{sub}}(x \mid S)$ của việc chọn thêm sản phẩm ứng viên $x \in V \setminus S$ vào tập $S$ được tính bởi:
+\begin{equation}
+    \Delta_{\text{sub}}(x \mid S) = \alpha_t r_u(x) - (1 - \alpha_t) \sum_{i \in S} \kappa_\theta(i, x)
+    \label{eq:marginal_gain}
+\end{equation}
+Trong Phương trình~\eqref{eq:marginal_gain}, $\alpha_t r_u(x)$ là độ phù hợp đóng góp bởi $x$; và $(1 - \alpha_t) \sum_{i \in S} \kappa_\theta(i, x)$ là mức khấu trừ trùng lặp giữa $x$ với các sản phẩm đã chọn trước đó trong $S$. Thuật toán tham lam khởi tạo $S_0 = \emptyset$ và tại mỗi bước chọn $x^* = \arg\max_{x \in V \setminus S} \Delta_{\text{sub}}(x \mid S)$ cho đến khi $|S| = k$.
+
+Trong quá trình huấn luyện, núm điều khiển khám phá $\eta_t \in [0, 1]$ từ chính sách RL được dùng để điều chỉnh cơ chế $\epsilon$-greedy kết hợp Softmax \cite{nguyen2025srs}:
+\begin{equation}
+    \epsilon(\eta_t) = 0{,}5 \cdot \eta_t, \quad \tau(\eta_t) = \tau_{\min} + (\tau_{\max} - \tau_{\min})\eta_t
+    \label{eq:exploration}
+\end{equation}
+Với xác suất $1 - \epsilon(\eta_t)$, sản phẩm có lợi ích biên lớn nhất được chọn tất định. Với xác suất $\epsilon(\eta_t)$, sản phẩm được lấy mẫu từ phân phối $\text{Softmax}(\Delta_{\text{sub}}(x \mid S) / \tau(\eta_t))$. Trong giai đoạn đánh giá, cơ chế khám phá bị vô hiệu hóa để thực thi lựa chọn tham lam tất định.
+
+\section{Mạng Chính sách Actor-Critic (SAC)}
+\label{sec:sac_policy}
+
+SRS áp dụng thuật toán Soft Actor-Critic (SAC) \cite{haarnoja2018sac} để điều khiển động các núm điều chỉnh hành động.
+
+Trạng thái người dùng $s_t \in \mathbb{R}^{d_s}$ tại bước $t$ được mã hóa bởi kiến trúc StateEncoder gồm hai thành phần song song:
+\begin{equation}
+    x_t = \text{GRU}([e_{i_\tau}; f_\tau]_{\tau=t-h}^{t-1}), \quad h_t = \frac{1}{h} \sum_{\tau=t-h}^{t-1} e_{i_\tau}, \quad s_t = \text{MLP}([x_t; h_t])
+    \label{eq:state_encoding}
+\end{equation}
+Trong Phương trình~\eqref{eq:state_encoding}, $e_{i_\tau} \in \mathbb{R}^d$ là vector nhúng của sản phẩm thứ $\tau$ trong lịch sử ($d = 128$); $f_\tau \in \mathbb{R}$ là đặc trưng phụ bổ sung; $x_t$ biểu diễn thứ tự tuần tự từ mạng GRU; $h_t$ là bản tóm tắt Mean-Pooling của lịch sử; và $s_t \in \mathbb{R}^{d_s}$ là vector trạng thái hoàn chỉnh ($d_s = 128$).
+
+Kiến trúc cụ thể của các thành phần mạng được trích xuất trực tiếp từ mã nguồn triển khai. Bảng~\ref{tab:network_architecture} tổng hợp chi tiết kiến trúc từng mô-đun.
+
+\begin{table}[H]
+\centering
+\caption{Chi tiết kiến trúc mạng của hệ thống SRS}
+\label{tab:network_architecture}
+\begin{tabular}{lp{8.5cm}}
+\toprule
+\textbf{Mô-đun} & \textbf{Kiến trúc chi tiết} \\
+\midrule
+\textbf{ItemEncoder} &
+  Embedding($|\mathcal{I}|+1$, 128, padding\_idx=0) $\rightarrow$
+  GRU(input=129, hidden=256) $\rightarrow$
+  Dropout(0.1) $\rightarrow$
+  Linear(256, 128) \\
+\midrule
+\textbf{StateEncoder} &
+  ItemEncoder (ở trên) cho $x_t$ $\rightarrow$
+  Mean-Pool Embedding cho $h_t$ $\rightarrow$
+  [$x_t$; $h_t$] $\rightarrow$
+  Linear(256, 256) $\rightarrow$ ReLU $\rightarrow$
+  Dropout(0.1) $\rightarrow$
+  Linear(256, 128) \\
+\midrule
+\textbf{Actor} &
+  Linear(128, 256) $\rightarrow$ Tanh $\rightarrow$
+  Linear(256, $2 \times$ action\_dim) \\
+  & Xuất: $(\mu, \log\sigma)$, action\_dim $= Z\_DIM + 1 + 1 = 34$ \\
+\midrule
+\textbf{Critic} &
+  Linear(128, 256) $\rightarrow$ ReLU $\rightarrow$
+  Linear(256, 1) \\
+  & Xuất: $V(s_t) \in \mathbb{R}$ \\
+\midrule
+\textbf{Submodular} &
+  Diversity Embedding($|\mathcal{I}|$, 64) \\
+  & Tham số học: $\log\sigma$ (RBF bandwidth), $\log\alpha$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Đáng chú ý, mạng Actor sử dụng hàm kích hoạt Tanh (thay vì ReLU) ở lớp ẩn, phù hợp với việc sinh hành động cho chính sách Gaussian vì đầu ra giá trị trung bình $\mu$ cần nằm trong phạm vi bị chặn. Mạng Critic sử dụng ReLU tiêu chuẩn cho lớp ẩn, phù hợp với vai trò hồi quy giá trị trạng thái.
+
+Hành động $a_t = (\alpha_t, \eta_t) \in [0, 1]^2$ được sinh ra từ chính sách Gaussian bị ép:
+\begin{equation}
+    (\mu_t, \log \sigma_t) = \pi_\phi(s_t), \quad \tilde{a}_t \sim \mathcal{N}(\mu_t, \sigma_t^2 I), \quad a_t = (\alpha_t, \eta_t) = \sigma(\tilde{a}_t)
+    \label{eq:squashed_gaussian}
+\end{equation}
+trong đó $\pi_\phi$ là mạng Actor, $\tilde{a}_t$ là hành động tiềm ẩn trước khi ép, và $\sigma(\cdot)$ là hàm Sigmoid ánh xạ về khoảng $[0, 1]$.
+
+Hàm phần thưởng trúng đích (Shaped Hit Reward \cite{nguyen2025srs}) được định nghĩa bởi:
+\begin{equation}
+    R_t = \begin{cases}
+        w_t \left( 1 + \rho \frac{k - 1 - \text{rank}(S_t)}{k} \right), & \text{nếu sản phẩm mục tiêu } \in S_t \\
+        -p_{\text{miss}}, & \text{ngược lại}
+    \end{cases}
+    \label{eq:shaped_reward}
+\end{equation}
+Trong Phương trình~\eqref{eq:shaped_reward}, $\text{rank}(S_t) \in \{0, 1, \dots, k-1\}$ là chỉ số vị trí trúng; $\rho = 0{,}2$ là hệ số thưởng vị trí; $p_{\text{miss}} = 0{,}01$ là hình phạt trượt; và $w_t = 1$ là trọng số sản phẩm mục tiêu.
+
+Mạng Critic $V_\psi(s_t)$ dự đoán giá trị trạng thái. Phần dư chênh lệch thời gian $\delta_t = R_t + \gamma V_\psi(s_{t+1}) - V_\psi(s_t)$ được chuẩn hóa thành lợi thế $\bar{A}_t = \frac{\delta_t - \mu_\delta}{\sigma_\delta + \epsilon}$. Hàm tổn thất của mạng Actor có dạng:
+\begin{equation}
+    \mathcal{L}_{\text{actor}} = - \text{sg}[\bar{A}_t] \log p_\phi(\tilde{a}_t \mid s_t) + \beta_{\text{bc}} \|\eta_t^{\text{cur}} - \text{sg}[\eta_t^{\text{beh}}]\|^2 - \beta_{\text{ent}} \mathcal{H}[\pi_\phi(\cdot \mid s_t)]
+    \label{eq:actor_loss}
+\end{equation}
+trong đó $\text{sg}[\cdot]$ là toán tử dừng gradient (Stop Gradient), $\beta_{\text{bc}} = 0{,}01$ là hệ số chuẩn hóa sao chép hành vi cho $\eta_t$, và $\beta_{\text{ent}} = 0{,}005$ là trọng số thưởng entropy.
+
+\medskip
+
+Mô-đun đa dạng Submodular được cập nhật qua tổn thất $\mathcal{L}_{\text{sub}} = \mathcal{L}_{\text{hit}} + \lambda_{\text{rank}} \mathcal{L}_{\text{div-rank}}$, trong đó $\mathcal{L}_{\text{hit}} = -R_t \log(\max(q_\theta(S_t \mid u_t, \alpha_t), \epsilon_{\text{clamp}}))$ củng cố các danh sách trúng, và $\mathcal{L}_{\text{div-rank}}$ ngăn ngừa hiện tượng sụp đổ không gian nhúng (Embedding Collapse) bằng cách đẩy xa các vector nhúng sản phẩm khác nhóm.
+
+\section{Các Chỉ số Đánh giá Hiệu năng}
+\label{sec:metrics}
+
+Hiệu năng của mô hình được đánh giá toàn diện dựa trên hai nhóm chỉ số chính: nhóm độ chính xác gồm Tỷ lệ trúng $HR@K$, Mức tăng thông tin tích lũy có chiết khấu chuẩn hóa $NDCG@K$ và Thứ hạng nghịch đảo trung bình $MRR@K$; và nhóm độ đa dạng gồm Độ đa dạng Nội bộ Danh sách $ILD$ cùng Độ bao phủ danh mục.
+
+\medskip
+
+Chỉ số $ILD$ được tính toán thông qua công thức \cite{nguyen2025srs}:
+\begin{equation}
+    \text{ILD}(S) = \frac{2}{|S|(|S|-1)} \sum_{\{i,j\} \subseteq S} (1 - \cos(e_i, e_j))
+    \label{eq:ild_metric}
+\end{equation}
+Trong Phương trình~\eqref{eq:ild_metric}, $|S| = k$ là kích thước danh sách ($k = 10$); $\{i, j\} \subseteq S$ là các cặp phân biệt trong $S$; và $1 - \cos(e_i, e_j)$ là khoảng cách Cosine giữa hai sản phẩm. Cần lưu ý rằng $ILD$ phụ thuộc vào không gian vector nhúng $e_i$, do đó giá trị $ILD$ tuyệt đối giữa các tập dữ liệu khác nhau (sử dụng mô hình ICSRec được huấn luyện riêng) không thể so sánh trực tiếp với nhau.
+
+\medskip
+
+Chỉ số Độ bao phủ danh mục đo tỷ lệ sản phẩm duy nhất xuất hiện trong tất cả các danh sách gợi ý trên toàn bộ người dùng kiểm tra so với tổng kích thước danh mục:
+\begin{equation}
+    \text{Coverage} = \frac{|\bigcup_{u} S_u|}{|\mathcal{I}|}
+    \label{eq:coverage}
+\end{equation}

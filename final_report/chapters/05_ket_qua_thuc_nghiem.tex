@@ -1,0 +1,165 @@
+\chapter{KẾT QUẢ THỰC NGHIỆM VÀ PHÂN TÍCH}
+\label{chap:ket_qua}
+
+Chương này trình bày và phân tích chi tiết kết quả thực nghiệm trên cả hai tập dữ liệu: tái lập trên Amazon Beauty để kiểm chứng tính chính xác của hạ tầng, và mở rộng trên Amazon Sports \& Outdoors để đánh giá tính tổng quát hóa. Các phân tích đặc biệt chú trọng đến sự đánh đổi giữa độ chính xác và độ đa dạng, đồng thời nêu rõ các giới hạn của kết quả.
+
+\section{Kết quả Tái lập trên tập Amazon Beauty}
+\label{sec:beauty_results}
+
+Nhằm xác minh tính chính xác của bộ hạ tầng mã nguồn tự động hóa và môi trường huấn luyện GPU, đồ án tiến hành thực nghiệm tái lập trên tập dữ liệu Amazon Beauty (2014 5-core) và đối chiếu trực tiếp với công bố trong bài báo gốc SRS \cite{nguyen2025srs}. Bảng~\ref{tab:beauty_results} trình bày kết quả so sánh chi tiết.
+
+\begin{table}[H]
+\centering
+\caption{So sánh kết quả tái lập trên tập kiểm tra Amazon Beauty ($k=10$)}
+\label{tab:beauty_results}
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}p{4.5cm}ccccc@{}}
+\toprule
+\textbf{Phương pháp} & \textbf{HR@10} & \textbf{NDCG@10} & \textbf{MRR@10} & \textbf{ILD} & \textbf{Coverage} \\
+\midrule
+Random Baseline & 0,0003 & -- & -- & -- & -- \\
+SASRec \cite{kang2018sasrec} & 0,0624 & -- & -- & -- & -- \\
+BERT4Rec \cite{sun2019bert4rec} & 0,0601 & -- & -- & -- & -- \\
+ICSRec top-10 greedy \cite{hsu2024icsrec} & \best{0,0959} & -- & -- & 0,5126 & -- \\
+\midrule
+SRS (Bài báo gốc) \cite{nguyen2025srs} & 0,0899 & \best{0,0522} & \best{0,0407} & 0,5622 & 0,8440 \\
+SRS (Đồ án -- Tái lập) & 0,0890 & 0,0517 & 0,0403 & \best{0,5660} & \best{0,8444} \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{\linewidth}
+\footnotesize Chữ đậm đánh dấu giá trị lớn nhất đã báo cáo ở từng cột; tất cả các chỉ số trong bảng đều có chiều tốt hơn là tăng. Dấu -- chỉ giá trị chưa được cung cấp. Việc đánh dấu không thay thế yêu cầu đối chiếu cùng giao thức đánh giá giữa các nguồn.
+\end{minipage}
+\end{table}
+
+Kết quả thực nghiệm trên tập Amazon Beauty thu được các chỉ số rất gần với bài báo gốc. Cụ thể, $HR@10 = 0{,}0890$ đạt tỷ lệ 99,0\% so với giá trị công bố $0{,}0899$; $NDCG@10 = 0{,}0517$ đạt 99,0\% so với $0{,}0522$; và $MRR@10 = 0{,}0403$ đạt 99,0\% so với $0{,}0407$. Sai số chỉ khoảng 1\% trên cả ba chỉ số chính xác, nằm hoàn toàn trong phạm vi dao động tự nhiên của quá trình lấy mẫu ngẫu nhiên trong thuật toán SAC.
+
+\medskip
+
+Đối với các chỉ số đa dạng, $ILD = 0{,}5660$ và $Coverage = 0{,}8444$ xấp xỉ rất tốt so với bài báo gốc ($ILD = 0{,}5622$, $Coverage = 0{,}8440$). Mô hình phủ được hơn 84\% toàn bộ danh mục sản phẩm, cho thấy khả năng khám phá sản phẩm đa dạng.
+
+Kết quả tiệm cận tuyệt đối này đóng vai trò là một kiểm chứng hạ tầng quan trọng: nó xác nhận toàn bộ luồng trích xuất chỉ mục FAISS, tính toán phần thưởng RL, cập nhật tổn thất Submodular và quản lý checkpoint do đồ án xây dựng vận hành hoàn toàn chuẩn xác. Tuy nhiên, cần lưu ý rằng sai số 1\% có thể do sự khác biệt về phần cứng GPU (Tesla T4 của Kaggle so với GPU tác giả), phiên bản thư viện, hoặc đơn giản là nhiễu ngẫu nhiên từ một lần chạy duy nhất (seed = 42). Để xác nhận ý nghĩa thống kê, lý tưởng cần thực hiện nhiều lần chạy với các seed khác nhau và tính khoảng tin cậy.
+
+\section{Kết quả Mở rộng trên tập Amazon Sports \& Outdoors}
+\label{sec:sports_results}
+
+Đóng góp cốt lõi của đồ án nằm ở việc mở rộng đánh giá mô hình SRS trên miền dữ liệu hoàn toàn mới: Amazon Sports \& Outdoors (35.598 người dùng, 18.357 sản phẩm).
+
+Để đánh giá đúng hiệu quả của mô hình SRS trên tập Sports, đồ án thực thi bộ truy xuất ICSRec top-10 greedy (không có tối ưu Submodular RL) làm baseline đối chứng trên cùng tập dữ liệu. Kết quả baseline được trình bày cùng kết quả SRS trong Bảng~\ref{tab:comprehensive_results}.
+
+\begin{table}[H]
+\centering
+\caption{Tổng hợp kết quả thực nghiệm trên tập Beauty và Sports ($k=10$)}
+\label{tab:comprehensive_results}
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}p{4.5cm}ccccc@{}}
+\toprule
+\textbf{Tập dữ liệu -- Phương pháp} & \textbf{HR@10} & \textbf{NDCG@10} & \textbf{MRR@10} & \textbf{ILD} & \textbf{Coverage} \\
+\midrule
+Beauty -- ICSRec greedy (Baseline) & \best{0,0959} & -- & -- & 0,5126 & -- \\
+Beauty -- SRS (Bài báo gốc) & 0,0899 & \best{0,0522} & \best{0,0407} & 0,5622 & 0,8440 \\
+Beauty -- SRS (Tái lập) & 0,0890 & 0,0517 & 0,0403 & \best{0,5660} & \best{0,8444} \\
+\midrule
+Sports -- ICSRec greedy (Baseline) & 0,0518 & \best{0,0299} & \best{0,0232} & 0,5700 & 0,8169 \\
+Sports -- SRS (Mở rộng) & \best{0,0519} & 0,0296 & 0,0228 & \best{0,5736} & \best{0,8188} \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{\linewidth}
+\footnotesize Chữ đậm đánh dấu giá trị lớn nhất theo từng chỉ số, so sánh riêng trong nhóm Beauty hoặc Sports. Không so sánh giá trị tuyệt đối giữa hai dataset. Dấu -- chỉ giá trị chưa được cung cấp.
+\end{minipage}
+\end{table}
+
+Phân tích kết quả thực nghiệm trên tập Amazon Sports được thực hiện bằng cách so sánh trong-dataset (In-Dataset Comparison) giữa SRS và baseline ICSRec greedy trên cùng tập dữ liệu, tránh so sánh chéo giá trị tuyệt đối giữa hai tập dữ liệu khác nhau do không gian vector nhúng là khác nhau.
+
+\medskip
+
+Về độ chính xác, mô hình SRS đạt $HR@10 = 0{,}0519$, tương đương với baseline ICSRec greedy ($0{,}0518$), chênh lệch chỉ $+0{,}2\%$. Chỉ số $NDCG@10$ đạt $0{,}0296$ (so với baseline $0{,}0299$, giảm nhẹ $-1{,}0\%$) và $MRR@10$ đạt $0{,}0228$ (so với $0{,}0232$, giảm $-1{,}7\%$). Mức suy giảm nhỏ ở $NDCG$ và $MRR$ phản ánh sự đánh đổi tự nhiên: khi mô hình chủ động đa dạng hóa danh sách, vị trí xếp hạng trung bình của sản phẩm trúng có thể dịch chuyển nhẹ xuống thấp hơn.
+
+\medskip
+
+Về độ đa dạng, điểm sáng rõ ràng là mô hình SRS đạt $ILD = 0{,}5736$, cải thiện $+0{,}6\%$ so với baseline $0{,}5700$ trên cùng tập Sports. Đồng thời, độ bao phủ danh mục tăng từ $81{,}69\%$ lên $81{,}88\%$. Kết quả này cho thấy cơ chế phạt Submodular $F_\theta^{\text{sub}}$ phát huy tác dụng chủ động phá vỡ sự trùng lặp (Filter Bubble) của bộ truy xuất để bảo vệ tính phong phú của danh sách gợi ý, ngay cả trên tập dữ liệu thưa thớt hơn.
+
+\medskip
+
+Tổng thể, trên tập Sports, mô hình SRS gần như giữ nguyên độ chính xác ($HR@10$ tăng nhẹ $+0{,}2\%$) trong khi cải thiện cả $ILD$ ($+0{,}6\%$) và $Coverage$ ($+0{,}2\%$). Đây là tín hiệu tích cực cho thấy cơ chế RL-Submodular có khả năng hoạt động hiệu quả trên miền dữ liệu mới mà không cần đánh đổi đáng kể độ chính xác.
+
+\section{Phân tích Đánh đổi Đa dạng Chính xác}
+\label{sec:tradeoff}
+
+Trên tập Beauty, mô hình SRS chấp nhận giảm $7{,}2\%$ $HR@10$ (từ $0{,}0959$ của ICSRec greedy xuống $0{,}0890$) để đổi lấy mức tăng $+10{,}4\%$ $ILD$ (từ $0{,}5126$ lên $0{,}5660$). Tỷ lệ đánh đổi này khá hiệu quả: mỗi 1\% chính xác bị hy sinh mang lại gần 1,5\% đa dạng.
+
+Trên tập Sports, mô hình SRS gần như không phải đánh đổi: $HR@10$ tăng nhẹ $+0{,}2\%$ (từ $0{,}0518$ lên $0{,}0519$) đồng thời $ILD$ cũng tăng $+0{,}6\%$ (từ $0{,}5700$ lên $0{,}5736$). Hiện tượng ``win-win'' nhẹ này --- cải thiện cả hai chỉ số đồng thời --- gợi ý rằng trên các tập dữ liệu thưa thớt, cơ chế RL-Submodular có tiềm năng giúp thuật toán khám phá thêm các sản phẩm phù hợp bị che khuất bởi chiến lược tham lam đơn thuần.
+
+Bảng~\ref{tab:tradeoff_summary} tóm tắt mức đánh đổi trên hai tập dữ liệu. Cần nhấn mạnh rằng so sánh này chỉ xem xét mức thay đổi tương đối ($\Delta\%$) trên từng dataset riêng biệt, chứ không so sánh giá trị tuyệt đối $ILD$ giữa hai tập dữ liệu do không gian vector nhúng ICSRec của hai tập là khác nhau.
+
+\begin{table}[H]
+\centering
+\caption{Tóm tắt mức đánh đổi Đa dạng -- Chính xác trên hai tập dữ liệu}
+\label{tab:tradeoff_summary}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Tập dữ liệu} & \textbf{$\Delta HR@10$} & \textbf{$\Delta ILD$} & \textbf{Nhận xét} \\
+\midrule
+Beauty & $-7{,}2\%$ & $+10{,}4\%$ & Đánh đổi hiệu quả \\
+Sports & $+0{,}2\%$ & $+0{,}6\%$ & Gần win-win \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Hình~\ref{fig:tradeoff} minh họa trực quan sự đánh đổi giữa $ILD$ và $HR@10$ trên mỗi tập dữ liệu.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/tradeoff_beauty.pdf}
+        \caption{Đánh đổi trên Amazon Beauty}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/tradeoff_sports.pdf}
+        \caption{Đánh đổi trên Amazon Sports}
+    \end{subfigure}
+    \caption{Biểu đồ tương quan Đa dạng (ILD) và Chính xác (HR@10) trên hai tập dữ liệu. Mỗi điểm tương ứng với một cấu hình $\alpha$ khác nhau.}
+    \label{fig:tradeoff}
+\end{figure}
+
+\section{Đường cong huấn luyện}
+\label{sec:training_curves}
+
+Phần dưới đây trình bày diễn biến chỉ số $HR@10$ và $ILD$ trên tập Test theo epoch cho cả hai tập dữ liệu, được trích xuất từ log huấn luyện chính thức.
+
+ \begin{figure}[H]
+     \centering
+     \includegraphics[width=0.95\textwidth]{figures/training_curves.png}
+     \caption{Đường cong huấn luyện trên tập Test cho Beauty (hàng trên) và Sports (hàng dưới). Đường ngang biểu thị giá trị tham chiếu từ bài báo gốc và baseline ICSRec greedy. Các chỉ số ổn định sau khoảng 20--30 epochs, cho thấy thuật toán hội tụ tốt.}
+%     \label{fig:training_curves}
+ \end{figure}
+
+Trên tập Beauty, $HR@10$ dao động ổn định trong khoảng $[0{,}088; 0{,}090]$ từ epoch 10 trở đi, tiệm cận giá trị bài báo gốc $0{,}0899$. Chỉ số $ILD$ duy trì ổn định quanh $0{,}57$, cao hơn đáng kể so với baseline ICSRec greedy ($0{,}5126$). Trên tập Sports, $HR@10$ dao động quanh $0{,}052$ --- gần bằng baseline --- trong khi $ILD$ duy trì mức $0{,}573$--$0{,}577$, luôn cao hơn baseline ($0{,}5700$). Tính ổn định của cả hai chỉ số qua 100 epochs khẳng định thuật toán hội tụ bền vững trên cả hai miền dữ liệu.
+
+\section{Hiệu năng hạ tầng và tính khả thi vận hành}
+\label{sec:infra_performance}
+
+Bộ hạ tầng mã nguồn tự động hóa do đồ án phát triển đã quản lý mượt mà việc khởi tạo chỉ mục FAISS 18.357 chiều, cập nhật bộ đệm Replay Buffer 10.000 bước và thực thi 100 epochs đầy đủ trên mỗi tập dữ liệu. Hệ thống vận hành bền bỉ, không xảy ra sự cố tràn bộ nhớ (OOM) hay lỗi ngầm trong suốt quá trình huấn luyện dài. Checkpoint tốt nhất cho tập Beauty đạt được ở epoch 22, trong khi tập Sports cần nhiều thời gian hơn để hội tụ với checkpoint tốt nhất ở epoch 57 --- điều này phù hợp với độ phức tạp cao hơn của tập dữ liệu thưa thớt.
+
+\section{Thảo luận và Giới hạn kết quả}
+\label{sec:discussion}
+
+Mặc dù kết quả thực nghiệm khá tích cực, cần nêu rõ một số giới hạn quan trọng của phần kết quả. Thứ nhất, toàn bộ thực nghiệm chỉ được thực thi với một seed ngẫu nhiên duy nhất (seed = 42), chưa thực hiện nhiều lần chạy để tính trung bình thống kê và khoảng tin cậy. Do đó, các chênh lệch nhỏ (ví dụ $\Delta HR = +0{,}2\%$ trên Sports) có thể nằm trong phạm vi nhiễu thống kê.
+
+\medskip
+
+Thứ hai, giá trị $ILD$ tuyệt đối phụ thuộc vào không gian vector nhúng ICSRec được huấn luyện riêng cho từng tập dữ liệu, do đó không thể so sánh trực tiếp $ILD$ giữa tập Beauty và tập Sports. Mọi so sánh $ILD$ trong báo cáo này đều được thực hiện trong-dataset (giữa SRS và baseline trên cùng một tập dữ liệu).
+
+\medskip
+
+Thứ ba, đồ án chưa thực hiện ablation study tiêu với giá trị $\alpha$ cố định để phân tách rõ ràng đóng góp của thành phần RL so với thành phần Submodular. Bài báo gốc \cite{nguyen2025srs} có thực hiện phân tích này, nhưng do giới hạn thời gian GPU trên Kaggle, đồ án chưa tái lập được.
+
+\input{chapters/05_webdemo}

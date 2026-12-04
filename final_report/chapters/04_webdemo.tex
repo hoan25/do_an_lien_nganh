@@ -1,0 +1,63 @@
+\section{Xây dựng ứng dụng web minh họa hệ thống gợi ý}
+\label{sec:webdemo_design}
+
+Ứng dụng web được xây dựng để đưa các mô hình đã huấn luyện trên Kaggle vào một quy trình tương tác có thể quan sát và kiểm chứng. Người sử dụng chọn tập dữ liệu, chọn hồ sơ mẫu, xem lịch sử tương tác và tạo hai danh sách gợi ý: ICSRec top-$k$ và SRS. Sau khi bổ sung một sản phẩm vào lịch sử, ứng dụng thực hiện suy luận lại và cho phép đối chiếu kết quả trước và sau tương tác. Phạm vi triển khai gồm Amazon Beauty và Amazon Sports \& Outdoors; đây là công cụ minh họa nghiên cứu chạy cục bộ, chưa phải một hệ thống thương mại điện tử hoàn chỉnh.
+
+Theo phần thực nghiệm của bài báo SRS \cite{nguyen2025srs}, bộ mã hóa ICSRec-SAS nhận chuỗi tương tác, lấy đầu ra self-attention tại vị trí cuối làm vector truy vấn người dùng và truy xuất ứng viên bằng FAISS. Vector tại vị trí cuối là biểu diễn đã được điều kiện hóa bởi chuỗi lịch sử, không phải chỉ là vector nhúng độc lập của sản phẩm cuối cùng. Webdemo sử dụng luồng này; không đưa chuỗi từ khóa tìm kiếm vào bộ mã hóa ICSRec.
+
+Vì vậy, chức năng tìm sản phẩm trên giao diện có vai trò hỗ trợ chọn một tương tác thử nghiệm. Chỉ thao tác xác nhận thêm sản phẩm mới làm thay đổi lịch sử đầu vào và kích hoạt việc cập nhật gợi ý. Cách triển khai này phân biệt lịch sử tương tác sản phẩm với lịch sử từ khóa tìm kiếm, đồng thời phân biệt cài đặt thực nghiệm với khái niệm truy vấn ngữ cảnh trong mô tả tổng quát của bài báo.
+
+\noindent\textbf{Kiến trúc triển khai.} Hình~\ref{fig:web_architecture} trình bày kiến trúc của ứng dụng. Giao diện sử dụng React, TypeScript và Vite; trao đổi dữ liệu với backend FastAPI qua HTTP dưới dạng JSON. Backend quản lý phiên, kiểm tra đầu vào, đọc thông tin sản phẩm và điều phối suy luận. PyTorch nạp các checkpoint đã huấn luyện để chạy suy luận trên CPU; FAISS thực hiện truy xuất theo tích vô hướng. SQLite lưu phiên và các sự kiện tương tác, trong khi danh mục sản phẩm cung cấp ánh xạ giữa ID nội bộ, ASIN và metadata để hiển thị.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figures/webdemo/00-architecture.drawio.png}
+    \caption{Kiến trúc webdemo và vòng tương tác. Sơ đồ triển khai của đồ án được vẽ bằng diagrams.net, không phải hình trích từ bài báo.}
+    \label{fig:web_architecture}
+\end{figure}
+
+Hai tập dữ liệu có bộ tài nguyên suy luận riêng, gồm checkpoint ICSRec, checkpoint SRS, ánh xạ ID, chuỗi tương tác và thông tin sản phẩm. Khi đổi tập dữ liệu, backend phải sử dụng đồng bộ các tài nguyên tương ứng để tránh ghép nhầm vector với sản phẩm. Tên sản phẩm được giữ theo dataset; ảnh được tải từ URL metadata. Những trường thiếu dữ liệu được thể hiện bằng trạng thái dự phòng, không tạo tên, giá hoặc ảnh giả. Giá trong dataset là thông tin lưu tại thời điểm thu thập, không phải giá bán hiện thời.
+
+\noindent\textbf{Quy trình tạo gợi ý.} Quy trình suy luận trên một phiên được thực hiện như sau:
+\begin{enumerate}
+    \item Chọn dataset và người dùng mẫu; nạp lịch sử ban đầu của hồ sơ. Sản phẩm mục tiêu được giữ lại để đánh giá không được đưa vào lịch sử ban đầu.
+    \item Khi người dùng bấm \textit{Tạo gợi ý}, lấy tối đa 20 sản phẩm gần nhất để mã hóa bằng ICSRec-SAS và tạo vector truy vấn.
+    \item Yêu cầu FAISS truy xuất 200 ứng viên, sau đó lọc các sản phẩm đã tương tác. Do bước lọc, số ứng viên thực tế có thể nhỏ hơn 200.
+    \item Từ cùng một tập ứng viên và cùng điểm liên quan, tạo nhánh ICSRec top-$k$ bằng xếp hạng theo điểm, và nhánh SRS bằng cơ chế chọn tham lam có cân bằng liên quan--đa dạng. Chính sách đã huấn luyện suy ra hệ số $\alpha$ từ trạng thái lịch sử trong chế độ tự động.
+    \item Ghép ID kết quả với metadata, trả về hai danh sách cùng thông tin của lượt suy luận. Cấu hình mặc định là $k=10$ và tắt exploration khi suy luận.
+\end{enumerate}
+
+Việc dùng chung tập ứng viên giúp phần so sánh tập trung vào bước chọn danh sách cuối. Thêm tương tác trên web chỉ thay đổi đầu vào của lần suy luận tiếp theo; không cập nhật trọng số ICSRec hoặc huấn luyện lại chính sách SRS. Mỗi phản hồi đi kèm mã yêu cầu và phiên bản lịch sử để giao diện xác định kết quả thuộc đúng lượt xử lý, tránh hiển thị phản hồi cũ sau khi đổi hồ sơ hoặc dataset.
+
+\noindent\textbf{Giao diện và thao tác.} Giao diện được tổ chức theo thứ tự: chọn hồ sơ, xem lịch sử, tạo gợi ý và so sánh kết quả. Các phần số liệu, tùy chỉnh và thêm tương tác được thu gọn để giảm lượng thông tin hiển thị cùng lúc. Hình~\ref{fig:web_history} minh họa đầu vào của một hồ sơ Beauty; Hình~\ref{fig:web_comparison} minh họa phần đầu hai danh sách được tạo từ lịch sử đó.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth,height=0.77\textheight,keepaspectratio]{figures/webdemo/01-history.png}
+    \caption{Chọn hồ sơ Beauty số 2 và xem sáu sản phẩm trong lịch sử ban đầu. Lịch sử này là đầu vào tạo gợi ý của phiên minh họa.}
+    \label{fig:web_history}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figures/webdemo/02b-comparison-detail.png}
+    \caption{Phần đầu hai danh sách ICSRec top-$k$ và SRS của cùng lượt suy luận Beauty. Ảnh chỉ hiển thị một phần danh sách top-10; bảng số liệu đang được thu gọn.}
+    \label{fig:web_comparison}
+\end{figure}
+
+Trong mục \textit{Thêm tương tác thử nghiệm}, người dùng có thể tìm theo tên hoặc ASIN để xác định sản phẩm cần bổ sung. Lịch sử từ khóa phục vụ thao tác tìm lại trên giao diện, không thay thế chuỗi ID tương tác của mô hình. Nút \textit{Đổi sản phẩm} chuyển sang nhóm sáu sản phẩm khác và bỏ bộ lọc từ khóa hiện tại; thao tác này không tự thêm tương tác hoặc chạy lại suy luận. Hình~\ref{fig:web_add} minh họa kết quả tìm theo ASIN trước khi xác nhận thêm.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth,height=0.67\textheight,keepaspectratio]{figures/webdemo/04-add-interaction.png}
+    \caption{Tìm sản phẩm bằng ASIN B004756YJA để bổ sung một tương tác thử nghiệm. Tìm kiếm chỉ thay đổi kết quả tra cứu; nút xác nhận thêm mới cập nhật lịch sử và gợi ý.}
+    \label{fig:web_add}
+\end{figure}
+
+Khi bấm \textit{Thêm vào lịch sử và cập nhật gợi ý}, ID sản phẩm được nối vào cuối chuỗi tương tác, phiên bản lịch sử tăng lên và hai danh sách được tính lại. Người dùng cũng có thể chọn sản phẩm từ danh sách gợi ý để mô phỏng tương tác. Sản phẩm đã tương tác được loại khỏi danh sách ứng viên của lượt mới. Chức năng khôi phục lịch sử cho phép trở lại hồ sơ ban đầu để thực hiện một kịch bản khác.
+
+\noindent\textbf{So sánh trước và sau tương tác.} Mục \textit{Xem gợi ý trước và sau tương tác} giữ hai kết quả thực của lần thêm gần nhất. Với mỗi phương pháp, giao diện đặt danh sách trước và sau cạnh nhau, giữ nguyên thứ tự trả về và đánh dấu sản phẩm mới hoặc rời danh sách. Phần số liệu của cặp kết quả hiển thị ILD, $\alpha$ và phiên bản lịch sử để người xem kiểm tra sự thay đổi. Cặp so sánh chỉ được hiển thị khi cả hai lượt xử lý thành công; dữ liệu này nằm trong bộ nhớ trang và được xóa khi tải lại trang, đổi hồ sơ, đổi cấu hình hoặc khôi phục lịch sử.
+
+Số liệu của phiên demo được tách khỏi kết quả đánh giá đã lưu từ Kaggle. ILD và thời gian xử lý chỉ mô tả lượt đang xem; HR@10, NDCG@10, MRR@10 và Coverage thuộc đánh giá toàn tập. Vì vậy, ảnh giao diện minh họa hoạt động của ứng dụng, không đại diện cho chất lượng chung của mô hình.
+
+\clearpage

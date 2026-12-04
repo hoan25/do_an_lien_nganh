@@ -1,0 +1,114 @@
+\section{Kiểm thử và minh họa vận hành webdemo}
+\label{sec:webdemo_evaluation}
+
+Phần này đánh giá khả năng vận hành của ứng dụng đã mô tả tại Mục~\ref{sec:webdemo_design}. Mục tiêu là kiểm tra dữ liệu đầu vào, luồng tương tác và tính nhất quán của kết quả hiển thị. Đây là kiểm thử tích hợp và minh họa suy luận, tách biệt với đánh giá chất lượng gợi ý toàn tập ở các mục trước.
+
+Kịch bản chính sử dụng tập Beauty, người dùng mẫu số 2, $k=10$, yêu cầu 200 ứng viên và $\alpha$ tự động. Người thực hiện lần lượt xem lịch sử, tạo gợi ý, tìm sản phẩm và bổ sung tương tác. Bảng~\ref{tab:webdemo_tests} mô tả thao tác và kết quả cần quan sát trên giao diện. Kết quả của lượt ban đầu và lượt sau khi thêm sản phẩm được trình bày trong các đoạn phân tích và hình minh họa tiếp theo.
+
+\begin{table}[htbp]
+\centering
+\caption{Các bước kiểm thử chức năng webdemo}
+\label{tab:webdemo_tests}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}p{1.0cm}p{5.0cm}p{8.2cm}@{}}
+\toprule
+\textbf{Bước} & \textbf{Thao tác} & \textbf{Kết quả cần quan sát} \\
+\midrule
+1 & Chọn Beauty và người dùng mẫu số 2; mở lịch sử. & Hiển thị sáu sản phẩm của lịch sử ban đầu. Chưa có danh sách gợi ý trước khi bấm tạo. \\
+2 & Bấm \textit{Tạo gợi ý} với cấu hình mặc định. & Hiển thị hai danh sách ICSRec top-$k$ và SRS, mỗi danh sách gồm mười sản phẩm. \\
+3 & Bấm \textit{Xem số liệu}, sau đó đóng lại. & Bảng số liệu được mở hoặc thu gọn; các sản phẩm và thứ tự của hai danh sách giữ nguyên. \\
+4 & Mở phần thêm tương tác; tìm ASIN \texttt{B004756YJA}. & Hiển thị sản phẩm \textit{OPI Nail Lacquer, Simmer and Shimmer, 0.5-Fluid Ounce}. Lịch sử vẫn có sáu sản phẩm và gợi ý chưa thay đổi. \\
+5 & Bấm \textit{Thêm vào lịch sử và cập nhật gợi ý} ở sản phẩm vừa tìm. & Lịch sử tăng lên bảy sản phẩm, có sản phẩm mới ở cuối; hai danh sách được tính lại. Sản phẩm vừa thêm không nằm trong gợi ý mới. \\
+6 & Mở phần xem gợi ý trước và sau tương tác. & Với mỗi phương pháp, hiển thị hai danh sách trước/sau cùng thứ tự xếp hạng và dấu hiệu sản phẩm mới hoặc rời danh sách. \\
+7 & Trong phần thêm tương tác, bấm \textit{Đổi sản phẩm}. & Hiển thị nhóm sản phẩm khác và bỏ lọc ASIN hiện tại; lịch sử và hai danh sách gợi ý giữ nguyên. \\
+8 & Khôi phục lịch sử, sau đó bấm \textit{Tạo gợi ý} với cấu hình ban đầu. & Lịch sử trở về sáu sản phẩm; kết quả gợi ý được tạo lại từ lịch sử ban đầu. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Với Sports, chọn người dùng mẫu số 2, giữ $k=10$, yêu cầu 200 ứng viên và $\alpha$ tự động, rồi bấm \textit{Tạo gợi ý}. Kiểm tra lịch sử gồm 18 sản phẩm và mỗi phương pháp trả về mười sản phẩm thuộc tập Sports. Việc kiểm tra tập trung vào thao tác và dữ liệu hiển thị; hai phương pháp có thể chọn cùng tập sản phẩm nhưng khác thứ tự.
+
+\noindent\textbf{Kết quả ban đầu trên Beauty.} Kịch bản minh họa sử dụng người dùng mẫu số 2 của Beauty, lịch sử gồm sáu ID $[6,7,8,9,10,4]$, $k=10$, yêu cầu 200 ứng viên và $\alpha$ tự động. Sau lọc, lượt ban đầu còn 199 ứng viên. Hệ số chính sách là $\alpha\approx0{,}898526$ và ILD của cả hai danh sách bằng $0{,}6864$ khi làm tròn đến bốn chữ số thập phân. Hình~\ref{fig:web_metrics} là bảng số liệu mở từ chính lượt hiển thị trong Hình~\ref{fig:web_comparison}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figures/webdemo/03-metrics.png}
+    \caption{Bảng số liệu của lượt Beauty ban đầu, được mở theo nhu cầu. Hai phương pháp cùng chọn mười sản phẩm nên có cùng ILD trong lượt này.}
+    \label{fig:web_metrics}
+\end{figure}
+
+Đối chiếu ID cho thấy hai phương pháp chọn cùng tập mười sản phẩm nhưng có khác biệt thứ tự: ID 24 và 9413 đổi vị trí thứ 7 và thứ 8 giữa ICSRec top-$k$ và SRS. ILD là chỉ số đa dạng theo các cặp sản phẩm nên không thay đổi chỉ do hoán đổi vị trí trong cùng một tập. Quan sát này minh họa rằng có áp dụng bước chọn SRS không đồng nghĩa với việc mọi phiên phải có tập sản phẩm khác baseline.
+
+\noindent\textbf{Kết quả sau khi thêm tương tác.} Từ phiên Beauty trên, người dùng tìm ASIN \texttt{B004756YJA}, tương ứng sản phẩm \textit{OPI Nail Lacquer, Simmer and Shimmer, 0.5-Fluid Ounce}, rồi xác nhận thêm vào lịch sử. Lịch sử mới là $[6,7,8,9,10,4,1]$; số tương tác tăng từ 6 lên 7 và phiên bản lịch sử tăng từ 0 lên 1. Hình~\ref{fig:web_after_history} cho thấy sản phẩm vừa được thêm. Hai lượt dùng cùng phiên và cùng checkpoint Beauty; không có bước huấn luyện lại giữa hai lượt.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figures/webdemo/05-after-history.png}
+    \caption{Lịch sử Beauty sau khi bổ sung sản phẩm ID 1. Nhãn sản phẩm mới giúp xác nhận thao tác đã cập nhật đúng đầu vào của mô hình.}
+    \label{fig:web_after_history}
+\end{figure}
+
+Hình~\ref{fig:web_before_after_icsrec} và Hình~\ref{fig:web_before_after_srs} trình bày đủ mười sản phẩm trước và sau của từng phương pháp. Trong trường hợp cụ thể này, tập mười sản phẩm sau tương tác không giao với tập mười sản phẩm ban đầu ở cả hai phương pháp. Đồng thời, ở cùng lượt sau tương tác, ICSRec top-$k$ và SRS vẫn chọn cùng tập mười sản phẩm và khác một số vị trí xếp hạng. ID 1 vừa thêm không xuất hiện trong hai danh sách mới vì đã thuộc lịch sử và bị lọc khỏi tập ứng viên.
+
+\begin{figure}[p]
+    \centering
+    \includegraphics[width=\linewidth,height=0.82\textheight,keepaspectratio]{figures/webdemo/05-icsrec-before-after.png}
+    \caption{Đủ mười sản phẩm của ICSRec top-$k$ trước và sau khi thêm tương tác trong cùng phiên Beauty. Thứ tự và tên sản phẩm lấy trực tiếp từ kết quả thực của ứng dụng.}
+    \label{fig:web_before_after_icsrec}
+\end{figure}
+
+\begin{figure}[p]
+    \centering
+    \includegraphics[width=\linewidth,height=0.82\textheight,keepaspectratio]{figures/webdemo/05-srs-before-after.png}
+    \caption{Đủ mười sản phẩm của SRS trước và sau cùng thao tác thêm tương tác. Các dấu hiệu mới/rời danh sách hỗ trợ đối chiếu tác động của lịch sử đến đầu ra.}
+    \label{fig:web_before_after_srs}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Đối chiếu hai lượt suy luận Beauty của cùng phiên minh họa}
+\label{tab:web_before_after}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Thông tin} & \textbf{Trước tương tác} & \textbf{Sau tương tác} \\
+\midrule
+Phiên bản lịch sử & 0 & 1 \\
+Số tương tác được mã hóa & 6 & 7 \\
+Ứng viên sau lọc & 199 & 199 \\
+$\alpha$ tự động & 0,898526 & 0,898422 \\
+ILD của ICSRec top-$k$ & 0,6864 & 0,4595 \\
+ILD của SRS & 0,6864 & 0,4595 \\
+Sản phẩm chung giữa hai phương pháp & 10/10 & 10/10 \\
+Thời gian truy xuất và chọn (ms) & 22,66 & 38,73 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figures/webdemo/05-before-after-metrics.png}
+    \caption{Thông tin hai lượt trước/sau do ứng dụng lưu lại. Mã yêu cầu và phiên bản lịch sử cho phép truy vết số liệu trong Bảng~\ref{tab:web_before_after}.}
+    \label{fig:web_before_after_metrics}
+\end{figure}
+
+Việc danh sách thay đổi xác nhận ứng dụng sử dụng lịch sử mới để suy luận. Mức ILD giảm sau tương tác không phải bằng chứng ứng dụng hoạt động sai: lịch sử và vector truy vấn đã thay đổi, nên tập ứng viên cũng có thể thay đổi. Không thể từ một cặp trước/sau kết luận chất lượng mô hình tăng hoặc giảm trên toàn bộ người dùng. Sai khác rất nhỏ giữa hai ILD sau tương tác ở độ chính xác đầy đủ của JSON là sai số tính toán số thực; cả hai cùng bằng $0{,}4595$ sau làm tròn.
+
+Thời gian trong Bảng~\ref{tab:web_before_after} là tổng thời gian truy xuất và chọn danh sách được backend ghi lại trong từng lượt, không bao gồm toàn bộ thời gian tải trang và tải ảnh. Hai quan sát này không phải benchmark độ trễ trung bình hoặc phân vị của hệ thống.
+
+\noindent\textbf{Kết quả trên Sports và tính lặp lại.} Webdemo cũng được chạy với người dùng số 2 của Sports, gồm 18 tương tác ban đầu. Cùng cấu hình $k=10$ và yêu cầu 200 ứng viên, hệ thống còn 197 ứng viên sau lọc, dùng $\alpha\approx0{,}901428$ và trả về đủ mười sản phẩm ở mỗi phương pháp. ILD của cả hai danh sách làm tròn là $0{,}3589$; thời gian truy xuất và chọn danh sách ghi nhận là 23,80 ms. Các kết quả này xác nhận luồng demo vận hành với bộ tài nguyên Sports riêng, không dùng để so sánh ILD tuyệt đối giữa Sports và Beauty.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth,viewport=0 3700 2264 5170,clip]{figures/webdemo/06-sports.png}
+    \caption{Phần đầu hai danh sách của lượt Sports, trích vùng trên của ảnh chụp đầy đủ. Ảnh chỉ minh họa một phần danh sách top-10 của mỗi phương pháp.}
+    \label{fig:web_sports}
+\end{figure}
+
+Trong phiên chụp, thao tác chạy lại với cùng lịch sử Beauty sau tương tác và cùng cấu hình trả về đúng ID và thứ tự của hai danh sách đã lưu. Thời gian xử lý giữa các lượt có thể khác nhau. Đây là kiểm chứng tính lặp lại của cấu hình minh họa khi exploration tắt, không phải cam kết mọi môi trường phần cứng và phiên bản thư viện đều cho giá trị số thực giống nhau tuyệt đối.
+
+\noindent\textbf{Phạm vi sử dụng và giới hạn.} Các thao tác đã trình bày tạo thành luồng trình diễn: chọn hồ sơ, tạo hai danh sách từ cùng tập ứng viên, xem số liệu khi cần, bổ sung tương tác và đối chiếu trước/sau. Tìm kiếm và đổi nhóm sản phẩm hoạt động như các công cụ lựa chọn tương tác; chỉ xác nhận thêm mới làm thay đổi đầu vào suy luận. Kết quả kiểm thử hỗ trợ sử dụng phiên bản này trong báo cáo và trình diễn cục bộ.
+
+Các giới hạn còn lại gồm phụ thuộc URL ảnh bên ngoài, metadata không đầy đủ ở một số sản phẩm, cặp so sánh trước/sau chưa lưu lâu dài qua lần tải lại trang và chưa có kiểm thử tải để đánh giá khả năng phục vụ đồng thời. Webdemo không cung cấp cơ chế học trực tuyến khi người dùng thao tác. Các hình minh họa chứng minh quy trình và khả năng truy vết, còn kết luận về đánh đổi chính xác--đa dạng phải dựa trên đánh giá toàn tập và các giới hạn thống kê đã nêu trong chương này.
+
+\clearpage

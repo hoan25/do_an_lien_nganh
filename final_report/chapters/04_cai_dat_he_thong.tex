@@ -1,0 +1,96 @@
+\chapter{CÀI ĐẶT HỆ THỐNG VÀ THỰC NGHIỆM}
+\label{chap:cai_dat}
+
+Chương này mô tả chi tiết môi trường huấn luyện, dữ liệu thực nghiệm, các đóng góp hạ tầng mã nguồn, siêu tham số và quy trình huấn luyện của đồ án.
+
+\section{Môi trường huấn luyện GPU}
+\label{sec:gpu_env}
+
+Đồ án triển khai toàn bộ thực nghiệm trên môi trường điện toán đám mây Kaggle GPU với card đồ họa NVIDIA Tesla T4 (16 GB VRAM), vận hành trên PyTorch 2.x gia tốc CUDA và thư viện FAISS-GPU \cite{johnson2019faiss}. Hệ điều hành là Ubuntu Linux với Python 3.10. Quy trình đánh giá áp dụng nghiêm ngặt giao thức Bỏ-lại-2-mục-cuối (Leave-Last-2-Out, LL2O) chuẩn bài báo SRS \cite{nguyen2025srs}: mục cuối cùng trong chuỗi tương tác của mỗi người dùng dùng cho kiểm tra, mục kế cuối dùng cho xác thực, phần còn lại dùng cho huấn luyện.
+
+\section{Dữ liệu thực nghiệm}
+\label{sec:datasets}
+
+Tập dữ liệu Amazon Beauty (2014 5-core) \cite{mcauley2015amazon} là tập gốc của bài báo SRS \cite{nguyen2025srs}, chứa các đánh giá sản phẩm làm đẹp trên Amazon. Phiên bản 5-core đảm bảo mỗi người dùng và sản phẩm có ít nhất 5 tương tác, giúp loại bỏ nhiễu từ các người dùng hoặc sản phẩm quá thưa thớt.
+
+Bên cạnh Beauty, tập dữ liệu Amazon Sports \& Outdoors (2014 5-core) \cite{mcauley2015amazon} là tập mở rộng được sử dụng để kiểm chứng tính tổng quát hóa của thuật toán SRS. Tập này có quy mô lớn hơn khoảng 1,6 lần so với Beauty, với mật độ tương tác thấp hơn đáng kể.
+
+\begin{table}[H]
+\centering
+\caption{Thống kê các tập dữ liệu thực nghiệm}
+\label{tab:dataset_stats}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Tập dữ liệu} & \textbf{\makecell{Số người dùng \\ (Users)}} & \textbf{\makecell{Số sản phẩm \\ (Items)}} & \textbf{\makecell{Số tương tác \\ (Interactions)}} & \textbf{\makecell{Mật độ \\ (Density)}} \\
+\midrule
+Amazon Beauty & 22.363 & 12.101 & 198.502 & 0,073\% \\
+Amazon Sports \& Outdoors & 35.598 & 18.357 & 296.337 & 0,045\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:dataset_stats} cho thấy tập Sports có số người dùng lớn hơn 1,59 lần, số sản phẩm lớn hơn 1,52 lần và số tương tác lớn hơn 1,49 lần so với Beauty. Đặc biệt, mật độ tương tác chỉ đạt 0,045\% --- thưa thớt hơn 38\% so với mức 0,073\% của Beauty --- tạo ra thách thức đáng kể cho các thuật toán gợi ý.
+
+Để thống nhất cách đánh giá trên hai tập dữ liệu, đồ án sử dụng giao thức Leave-Last-2-Out (LL2O). Giao thức này chia chuỗi tương tác của mỗi người dùng $u$ với chuỗi $[i_1, i_2, \dots, i_n]$ thành ba phần: tập huấn luyện gồm $[i_1, \dots, i_{n-2}]$, mục xác thực là $i_{n-1}$ và mục kiểm tra là $i_n$. Tại mỗi bước đánh giá, hệ thống nhận lịch sử $h = 20$ sản phẩm gần nhất (trước mục đích), truy xuất $m = 200$ ứng viên qua FAISS, xây dựng danh sách $k = 10$ sản phẩm bằng thuật toán tham lam Submodular, sau đó kiểm tra xem sản phẩm mục tiêu có xuất hiện trong danh sách hay không. Cần lưu ý rằng trong giao thức Leave-One-Out (phần kiểm tra), mỗi người dùng có đúng 1 sản phẩm mục tiêu, do đó $HR@10$ hoàn toàn tương đương với $Recall@10$.
+
+\section{Đóng góp hạ tầng mã nguồn}
+\label{sec:code_contributions}
+
+\begin{remark}
+\label{rem:code_nature}
+Các cải tiến mã nguồn phát triển trong đồ án mang bản chất là các lớp vỏ hạ tầng kỹ thuật nhằm nâng cao tính tự động hóa và khả năng tương thích môi trường. Toàn bộ 100\% logic toán học và thuật toán Học tăng cường cốt lõi của bài báo SRS gốc \cite{nguyen2025srs} được bảo toàn nguyên vẹn.
+\end{remark}
+
+Script \texttt{run\_icsr.py} không chỉ đóng vai trò là một lớp vỏ nhận tham số dòng lệnh, mà điều phối toàn bộ pipeline huấn luyện từ đầu đến cuối. Cụ thể, script thực hiện sáu bước tuần tự: (1) nạp dữ liệu ICSRec-format và ánh xạ chỉ mục cho tập dữ liệu được chỉ định, (2) khởi tạo bộ truy xuất ICSRecRetriever với chỉ mục FAISS Inner-Product, (3) xây dựng các thành phần pipeline gồm StateEncoder, RerankerBackedSubmodular và UnifiedRLPolicy, (4) sinh các bước quỹ đạo theo giao thức LL2O cho tập Train, Validation và Test, (5) thực thi vòng lặp huấn luyện với đánh giá Validation mỗi epoch và lưu checkpoint tốt nhất, (6) nạp checkpoint tốt nhất và đánh giá cuối cùng trên tập Test.
+
+\medskip
+
+Nhờ thiết kế tham số hóa linh hoạt, người dùng có thể chạy \texttt{-{}-dataset} \path{beauty/sports/toys/ml-1m}, điều chỉnh \texttt{-{}-epochs}, \texttt{-{}-device cuda/cpu} mà không cần can thiệp vào mã nguồn thuật toán. Script cũng hỗ trợ chế độ smoke test (\texttt{-{}-max\_users 200 -{}-epochs 1}) để kiểm tra nhanh trước khi chạy thực nghiệm đầy đủ.
+
+Đối với bước chuẩn bị dữ liệu, script \texttt{create\_\allowbreak id\_\allowbreak maps.py} tự động sinh ra các file ánh xạ chỉ mục \texttt{asin2id.json} và \texttt{id2asin.json} cho các tập dữ liệu mở rộng mới. Các file này ánh xạ giữa mã sản phẩm Amazon và chỉ số số nguyên nội bộ, cần thiết cho việc truy xuất và huấn luyện.
+
+Về khả năng triển khai trên nhiều môi trường, mã nguồn gốc sử dụng các đường dẫn cố định dạng \texttt{/workspace/repos/...} chỉ hoạt động trên môi trường cụ thể của tác giả. Đồ án thay thế bằng biến môi trường tương đối thông qua \texttt{ICSREC\_ROOT} và \texttt{Path(\_\_file\_\_).parent.resolve()}, giúp mã nguồn vận hành trên cả Windows, Linux và Kaggle mà không cần chỉnh sửa thủ công.
+
+Đối với khả năng tương thích thư viện, đồ án bổ sung cơ chế \texttt{try/except gensim} trong \texttt{ICSRec/src/models.py} giúp mã nguồn vận hành trơn tru trên các phiên bản PyTorch hiện đại (2.x) mà không phụ thuộc vào thư viện gensim không cần thiết.
+
+\section{Siêu tham số thực nghiệm}
+\label{sec:hyperparams}
+
+Toàn bộ các siêu tham số huấn luyện được thiết lập tuân thủ chuẩn xác theo cấu hình của bài báo SRS gốc \cite{nguyen2025srs}, như trình bày trong Bảng~\ref{tab:hyperparams}.
+
+\begin{table}[H]
+\centering
+\caption{Cấu hình siêu tham số thực nghiệm (chuẩn bài báo SRS \cite{nguyen2025srs})}
+\label{tab:hyperparams}
+\begin{tabular}{lp{2.5cm}lp{2.5cm}}
+\toprule
+\textbf{Siêu tham số} & \textbf{Giá trị} & \textbf{Siêu tham số} & \textbf{Giá trị} \\
+\midrule
+Kích thước danh sách ($k$)   & 10         & Mini-batch size          & 32 \\
+Ứng viên truy xuất ($m$)     & 200        & Learning Rate (RL)       & $3 \times 10^{-4}$ \\
+Chiều dài lịch sử ($h$)      & 20         & Learning Rate (Sub+Enc)  & $1 \times 10^{-3}$ \\
+Số chiều mã hóa ($d_s$)      & 128        & Số chiều ẩn Actor/Critic & 256 \\
+Chiều nhúng item ($d$)       & 64         & Số bước / Epoch          & 500 \\
+Hệ số chiết khấu ($\gamma$)  & 0,9        & Số Epochs                & 100 \\
+Trọng số $\lambda_{\text{rank}}$ & 0,1    & Bộ đệm Replay Buffer    & 10.000 \\
+Khởi tạo $\alpha_0$          & 0,9        & Trọng số $\beta_{\text{ent}}$ & 0,005 \\
+Seed ngẫu nhiên              & 42         & Trọng số $\beta_{\text{bc}}$  & 0,01 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Quy trình huấn luyện chi tiết}
+\label{sec:training_process}
+
+Quy trình huấn luyện đầy đủ của hệ thống SRS trên mỗi tập dữ liệu được thực thi qua các giai đoạn sau. Đầu tiên, mô hình ICSRec-SAS được nạp từ checkpoint đã huấn luyện sẵn và đóng băng hoàn toàn, sau đó chỉ mục FAISS Inner-Product được xây dựng từ toàn bộ ma trận nhúng sản phẩm. Tiếp theo, các bước quỹ đạo huấn luyện được sinh ra bằng kỹ thuật cửa sổ trượt trên tập Train theo giao thức LL2O.
+
+\medskip
+
+Trong mỗi epoch, hệ thống lấy mẫu ngẫu nhiên 500 bước từ tập quỹ đạo huấn luyện, thực thi thuật toán tham lam Submodular để xây dựng danh sách gợi ý, tính phần thưởng Shaped Hit Reward, lưu trải nghiệm vào Replay Buffer (kích thước 10.000), và cập nhật trọng số mạng Actor-Critic cùng mô-đun Submodular. Sau mỗi epoch, hệ thống đánh giá trên toàn bộ tập Validation và lưu checkpoint nếu $HR@10$ trên Validation đạt giá trị cao nhất. Cứ mỗi 10 epoch, hệ thống đánh giá thêm trên tập Test để theo dõi tiến trình.
+
+\medskip
+
+Về thời gian thực thi, bước cập nhật trọng số RL (500 batch updates) mất khoảng 11 giây mỗi epoch. Tuy nhiên, bước đánh giá trên tập Validation và Test --- thực thi thuật toán tham lam Submodular tuần tự cho từng người dùng --- tốn đáng kể hơn: khoảng 2--3 phút mỗi epoch cho tập Beauty (22.363 người dùng) và 3--4 phút cho tập Sports (35.598 người dùng). Tổng thời gian tính toán thuần (không tính gián đoạn phân bổ GPU của Kaggle) ước tính khoảng 5--6 giờ cho mỗi tập dữ liệu với 100 epochs đầy đủ.
+
+\input{chapters/04_webdemo}

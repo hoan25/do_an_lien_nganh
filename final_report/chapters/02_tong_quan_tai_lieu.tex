@@ -1,0 +1,76 @@
+\chapter{TỔNG QUAN TÀI LIỆU}
+\label{chap:tong_quan}
+
+Chương này trình bày tổng quan các công trình nghiên cứu liên quan trong ba lĩnh vực then chốt tạo nên nền tảng của mô hình SRS: hệ thống gợi ý tuần tự, bài toán đa dạng hóa danh sách gợi ý, và ứng dụng Học tăng cường trong hệ thống gợi ý. Phần cuối chương định vị đóng góp của SRS trong bối cảnh nghiên cứu tổng thể.
+
+\section{Hệ thống gợi ý tuần tự}
+\label{sec:sequential_rs}
+
+Hệ thống gợi ý tuần tự khai thác thứ tự thời gian của các tương tác người dùng để dự đoán sản phẩm tiếp theo. Khác với các phương pháp lọc cộng tác truyền thống chỉ xem xét ma trận tương tác tĩnh, các mô hình tuần tự nắm bắt được sự dịch chuyển sở thích theo thời gian, từ đó cải thiện đáng kể chất lượng gợi ý.
+
+Kang và McAuley \cite{kang2018sasrec} đề xuất SASRec , ứng dụng cơ chế tự chú ý từ kiến trúc Transformer \cite{vaswani2017attention} vào bài toán gợi ý tuần tự. Mô hình sử dụng nhiều lớp Transformer một chiều  để mã hóa chuỗi tương tác người dùng, cho phép mỗi sản phẩm trong chuỗi chú ý tới tất cả các sản phẩm trước đó. So với các phương pháp dựa trên mạng hồi quy (RNN/GRU) hay Chuỗi Markov, SASRec đạt hiệu năng vượt trội nhờ khả năng xử lý song song và học được các phụ thuộc tầm xa trong chuỗi tương tác.
+
+\medskip
+
+Tuy nhiên, SASRec chỉ mã hóa ngữ cảnh một chiều (trái sang phải), bỏ qua thông tin từ các sản phẩm tương tác phía sau trong chuỗi. Ngoài ra, chiến lược xếp hạng của SASRec vẫn là tham lam top-$k$ độc lập, không xem xét mối quan hệ giữa các sản phẩm trong danh sách kết quả.
+
+Sun và cộng sự \cite{sun2019bert4rec} đề xuất BERT4Rec, áp dụng kiến trúc Transformer hai chiều  với kỹ thuật Masked Language Model cho bài toán gợi ý tuần tự. Thay vì chỉ dự đoán sản phẩm tiếp theo từ ngữ cảnh trái, BERT4Rec che giấu ngẫu nhiên một số sản phẩm trong chuỗi và huấn luyện mô hình dự đoán các sản phẩm bị che dựa trên ngữ cảnh cả hai chiều. Phương pháp này cho phép mô hình học được biểu diễn phong phú hơn cho từng sản phẩm trong chuỗi.
+
+\medskip
+
+Mặc dù BERT4Rec cải thiện chất lượng biểu diễn, phương pháp này đòi hỏi chi phí tính toán lớn hơn SASRec do cơ chế chú ý hai chiều. Cả SASRec và BERT4Rec đều chia sẻ chung hạn chế về chiến lược xếp hạng: cả hai đều xếp hạng từng sản phẩm độc lập, không tối ưu hóa chất lượng ở cấp độ toàn bộ danh sách.
+
+Hsu và cộng sự \cite{hsu2024icsrec} đề xuất ICSRec , kết hợp kiến trúc Self-Attention với học đối lập  ở cấp độ ý định người dùng . Mô hình phân tách chuỗi tương tác thành các chuỗi con tương ứng với các ý định mua sắm khác nhau, sau đó sử dụng hàm tổn thất đối lập để kéo gần các chuỗi con cùng ý định và đẩy xa các chuỗi con khác ý định. Kỹ thuật này giúp mô hình nắm bắt chính xác hơn sự đa dạng ý định mua sắm của người dùng.
+
+\medskip
+
+ICSRec được huấn luyện với hàm tổn thất full-softmax, khiến điểm tích vô hướng giữa vector biểu diễn người dùng và vector nhúng sản phẩm trở thành ước lượng phù hợp đã được hiệu chuẩn. Đặc tính này cho phép SRS sử dụng trực tiếp điểm truy xuất của ICSRec làm điểm phù hợp $r_u(i)$ mà không cần thêm bước xếp hạng lại riêng biệt. Trong khung SRS, ICSRec đóng vai trò là bộ truy xuất tuần tự ở Giai đoạn 1, được đóng băng hoàn toàn trong quá trình huấn luyện Học tăng cường.
+
+\section{Bài toán Đa dạng hóa Danh sách Gợi ý}
+\label{sec:diversification}
+
+Bài toán đa dạng hóa danh sách gợi ý nhằm cân bằng giữa hai mục tiêu đối lập: tối đa hóa độ phù hợp của từng sản phẩm với sở thích người dùng, đồng thời tối đa hóa sự khác biệt giữa các sản phẩm trong danh sách. Phần này trình bày ba hướng tiếp cận chính trong lĩnh vực nghiên cứu này.
+
+Carbonell và Goldstein \cite{carbonell1998mmr} đề xuất Maximal Marginal Relevance (MMR) --- phương pháp heuristic tiên phong cho bài toán đa dạng hóa. MMR lựa chọn tuần tự từng sản phẩm vào danh sách kết quả dựa trên tiêu chí kết hợp tuyến tính giữa độ phù hợp với truy vấn và khoảng cách tối đa tới các sản phẩm đã chọn trước đó. Tham số $\lambda \in [0, 1]$ trong MMR điều khiển mức đánh đổi giữa hai tiêu chí này. Ưu điểm của MMR là tính đơn giản và hiệu quả tính toán, nhưng hạn chế chính nằm ở việc tham số $\lambda$ được cố định cho toàn bộ người dùng và toàn bộ ngữ cảnh, không có khả năng thích ứng theo từng trường hợp cụ thể.
+
+Determinantal Point Process (DPP) \cite{kulesza2012dpp} là phương pháp xác suất toán học mô hình hóa mối quan hệ tương hỗ giữa các sản phẩm trong tập hợp thông qua ma trận kernel $\mathbf{L}$. Xác suất lựa chọn một tập con $S$ tỷ lệ với $\det(\mathbf{L}_S)$ --- định thức của ma trận con tương ứng. Cấu trúc toán học này tự nhiên mã hóa đặc tính ``đẩy nhau'' giữa các sản phẩm tương tự, đảm bảo tính đa dạng cấp tập hợp. Tuy nhiên, DPP đòi hỏi xây dựng và cập nhật ma trận kernel $\mathbf{L}$ với chi phí $O(n^3)$, khó mở rộng cho các kho sản phẩm lớn.
+
+Các hàm Submodular \cite{nemhauser1978submodular} sở hữu tính chất lợi ích giảm dần: thêm một phần tử mới vào tập nhỏ hơn luôn mang lại lợi ích biên lớn hơn hoặc bằng so với thêm vào tập lớn hơn. Tính chất này phù hợp tự nhiên với bài toán đa dạng hóa, vì sản phẩm mới mang lại ít giá trị bổ sung nếu danh sách đã chứa nhiều sản phẩm tương tự. Thuật toán tham lam cho cực đại hóa Submodular có ràng buộc lực lượng đạt tỷ lệ xấp xỉ $(1 - 1/e)$ so với lời giải tối ưu \cite{nemhauser1978submodular}. Ưu điểm so với DPP là chi phí tính toán thấp hơn đáng kể và không cần ma trận kernel toàn cục.
+
+\medskip
+
+Tuy nhiên, các phương pháp Submodular truyền thống sử dụng trọng số cố định cho sự đánh đổi phù hợp--đa dạng, thiếu cơ chế tự động điều chỉnh theo ngữ cảnh người dùng. Mô hình SRS \cite{nguyen2025srs} khắc phục hạn chế này bằng cách sử dụng Học tăng cường để học trọng số đánh đổi $\alpha_t$ riêng cho từng người dùng tại từng thời điểm.
+
+\section{Học tăng cường trong Hệ thống gợi ý}
+\label{sec:rl_in_rs}
+
+Học tăng cường cung cấp khung lý thuyết cho các tác tử ra quyết định tương tác tuần tự với môi trường nhằm tối đa hóa phần thưởng tích lũy dài hạn \cite{sutton2018reinforcement}. Ứng dụng RL trong hệ thống gợi ý cho phép tối ưu hóa không chỉ phần thưởng tức thời (Click, Mua hàng) mà còn cả giá trị dài hạn cho người dùng.
+
+Nhiều nghiên cứu đã áp dụng RL vào hệ thống gợi ý, từ các phương pháp dựa trên REINFORCE \cite{chen2019topk} đến các thuật toán Off-Policy như Deep Q-Network (DQN). Thách thức chính khi áp dụng RL cho gợi ý là không gian hành động cực lớn (bằng kích thước kho sản phẩm) và khó thu thập dữ liệu tương tác trực tuyến. Các phương pháp Off-Policy giúp tận dụng dữ liệu lịch sử sẵn có, nhưng đòi hỏi kỹ thuật hiệu chỉnh phân phối phức tạp.
+
+Ie và cộng sự \cite{ie2019slateq} đề xuất SlateQ, phân rã hàm giá trị $Q$ của toàn bộ danh sách thành tổng các hàm giá trị riêng lẻ cho từng sản phẩm, dựa trên mô hình lựa chọn người dùng. Phương pháp này cho phép tối ưu hóa danh sách gợi ý trực tiếp thông qua lập trình động hoặc xếp hạng tham lam. Tuy nhiên, SlateQ giả định mô hình phản hồi của người dùng đã biết trước và không trực tiếp mã hóa mục tiêu đa dạng hóa vào hàm mục tiêu.
+
+Haarnoja và cộng sự \cite{haarnoja2018sac} đề xuất Soft Actor-Critic (SAC), thuật toán RL off-policy dựa trên nguyên lý cực đại hóa entropy. SAC tối ưu hóa đồng thời phần thưởng tích lũy và entropy của chính sách, khuyến khích tác tử khám phá đa dạng các hành động thay vì hội tụ sớm vào một hành động duy nhất. Đặc tính ổn định, hiệu quả mẫu dữ liệu và tự động điều chỉnh entropy khiến SAC trở thành lựa chọn phù hợp cho bài toán gợi ý, nơi mà không gian hành động liên tục (trọng số đánh đổi $\alpha_t$, mức khám phá $\eta_t$) cần được tối ưu hóa ổn định.
+
+\section{Định vị đóng góp của SRS trong bối cảnh nghiên cứu}
+\label{sec:positioning}
+
+Bảng~\ref{tab:related_work_comparison} tổng hợp so sánh các phương pháp đa dạng hóa danh sách gợi ý đã trình bày ở trên. Mô hình SRS \cite{nguyen2025srs} là phương pháp duy nhất kết hợp đồng thời tính Submodular, Học tăng cường và khả năng học trọng số đánh đổi $\alpha_t$ thích ứng theo từng người dùng. Điều này giúp SRS vượt qua các hạn chế của cả MMR (trọng số cố định), DPP (chi phí tính toán cao) và SlateQ (thiếu mục tiêu đa dạng hóa tường minh).
+
+\begin{table}[H]
+\centering
+\caption{So sánh các phương pháp đa dạng hóa danh sách gợi ý}
+\label{tab:related_work_comparison}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Phương pháp} & \textbf{Loại} & \textbf{Đa dạng} & \textbf{RL} & \textbf{Slate-level} & \textbf{Learned $\alpha$} \\
+\midrule
+MMR \cite{carbonell1998mmr}     & Heuristic     & \checkmark & -- & --         & -- \\
+DPP \cite{kulesza2012dpp}       & Xác suất      & \checkmark & -- & \checkmark & -- \\
+SlateQ \cite{ie2019slateq}      & RL            & --         & \checkmark & \checkmark & -- \\
+\textbf{SRS} \cite{nguyen2025srs} & \textbf{Submod+RL} & \checkmark & \checkmark & \checkmark & \checkmark \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Đồ án liên ngành này không đề xuất phương pháp mới mà tập trung vào việc tái lập thực nghiệm nghiêm ngặt mô hình SRS trên tập dữ liệu gốc và mở rộng đánh giá trên miền dữ liệu mới, nhằm kiểm chứng tính tái lập và tính tổng quát hóa của kết quả đã công bố.

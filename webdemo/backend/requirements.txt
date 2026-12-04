@@ -1,0 +1,9 @@
+# Versions verified in the local Python 3.13 environment.
+# CPU-only inference; an existing torch 2.14.0+cpu installation satisfies this pin.
+fastapi==0.143.0
+uvicorn==0.54.0
+pydantic==2.14.0
+torch==2.14.0
+numpy==2.4.6
+faiss-cpu==1.15.0
+tqdm==4.70.0

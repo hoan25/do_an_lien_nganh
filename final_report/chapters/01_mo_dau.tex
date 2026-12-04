@@ -1,0 +1,36 @@
+\chapter{MỞ ĐẦU}
+\label{chap:mo_dau}
+
+Chương này trình bày bối cảnh nghiên cứu, lý do lựa chọn đề tài, các mục tiêu cụ thể cùng phạm vi triển khai của đồ án liên ngành, và tổng quan cấu trúc báo cáo.
+
+\section{Bối cảnh và Lý do chọn đề tài}
+\label{sec:boi_canh}
+
+Trong kỷ nguyên số, các hệ thống gợi ý  đã trở thành thành phần cốt lõi của các nền tảng thương mại điện tử, nền tảng xem video và mạng xã hội \cite{kang2018sasrec, sun2019bert4rec}. Mục tiêu truyền thống của các hệ thống này là dự đoán sở thích của người dùng và hiển thị các sản phẩm có điểm tương đồng cao nhất. Sự bùng nổ của lượng thông tin sản phẩm khiến người dùng ngày càng phụ thuộc vào các danh sách gợi ý để khám phá sản phẩm mới, đặt ra yêu cầu ngày càng cao về chất lượng danh sách gợi ý.
+
+\medskip
+
+Tuy nhiên, trong các kịch bản thực tế, hệ thống không gợi ý từng sản phẩm riêng lẻ mà trả về một danh sách gồm $k$ sản phẩm cùng lúc --- đây là bài toán gợi ý tập hợp . Hầu hết các thuật toán dựa trên mạng nơ-ron sâu hoặc kiến trúc Transformer hiện nay như SASRec \cite{kang2018sasrec} và BERT4Rec \cite{sun2019bert4rec} đều áp dụng chiến lược xếp hạng tham lam top-$k$ độc lập. Chiến lược này dẫn đến hạn chế nghiêm trọng: các sản phẩm được trả về thường rất giống nhau, thuộc cùng một nhóm danh mục hẹp, tạo ra hiện tượng ``bong bóng lọc'' , suy giảm trải nghiệm duyệt web của khách hàng và gây thiên vị sản phẩm phổ biến.
+
+\medskip
+
+Để giải quyết thách thức này, nhiều hướng tiếp cận đã được đề xuất bao gồm các phương pháp tối ưu hóa Submodular \cite{nemhauser1978submodular}, các kỹ thuật đa dạng hóa heuristic như Maximal Marginal Relevance (MMR) \cite{carbonell1998mmr}, Determinantal Point Process (DPP) \cite{kulesza2012dpp}, và Học tăng cường \cite{sutton2018reinforcement, haarnoja2018sac}. Bài báo nghiên cứu cơ sở của tác giả Chuan B. Nguyen và Dung T.K. Ha \cite{nguyen2025srs} mang tên SRS  đã đưa ra giải pháp sáng tạo kết hợp cả ba yếu tố: mô hình truy xuất tuần tự, hàm phạt Submodular và thuật toán Học tăng cường Soft Actor-Critic (SAC) nhằm kiểm soát chủ động sự đánh đổi giữa độ chính xác và độ đa dạng ở cấp độ toàn bộ danh sách.
+
+\section{Mục tiêu nghiên cứu}
+\label{sec:muc_tieu}
+
+Đồ án liên ngành được triển khai nhằm đạt được bốn mục tiêu chính. Thứ nhất, về mặt nghiên cứu lý thuyết, đồ án hướng tới việc nắm vững cơ sở toán học của cực đại hóa Submodular, thuật toán Soft Actor-Critic (SAC) và kiến trúc gợi ý danh sách SRS \cite{nguyen2025srs}. Thứ hai, đồ án tiến hành tái lập thực nghiệm bằng cách cài đặt và thực thi mã nguồn thuật toán SRS trên tập dữ liệu chuẩn Amazon Beauty \cite{mcauley2015amazon}, đối chiếu trực tiếp các chỉ số $HR@10$, $NDCG@10$, $MRR@10$ và $ILD$ với công bố trong bài báo gốc. Thứ ba, đồ án thực hiện thử nghiệm mở rộng trên tập dữ liệu Amazon Sports \& Outdoors nhằm đánh giá tính tổng quát hóa và khả năng chống chịu độ thưa thớt dữ liệu của thuật toán. Thứ tư, đồ án hoàn thiện hạ tầng kỹ thuật bằng việc phát triển các script tự động hóa huấn luyện, quản lý dữ liệu và cấu hình thực nghiệm trên môi trường GPU điện toán đám mây.
+
+\section{Phạm vi đồ án}
+\label{sec:pham_vi}
+
+Đồ án tập trung vào việc tái lập và mở rộng đánh giá thực nghiệm mô hình SRS, không đề xuất cải tiến thuật toán hay kiến trúc mới. Toàn bộ logic toán học và thuật toán Học tăng cường cốt lõi của bài báo SRS gốc \cite{nguyen2025srs} được bảo toàn 100\%. Các đóng góp mã nguồn của đồ án mang bản chất là các lớp vỏ hạ tầng kỹ thuật  nhằm nâng cao tính tự động hóa và khả năng tương thích đa nền tảng.
+
+\medskip
+
+Về dữ liệu, đồ án sử dụng hai tập dữ liệu Amazon (phiên bản 2014, 5-core): Beauty là tập gốc của bài báo và Sports \& Outdoors là tập mở rộng. Mọi thực nghiệm được triển khai trên môi trường Kaggle GPU (NVIDIA Tesla T4) với một seed ngẫu nhiên cố định (seed = 42).
+
+\section{Cấu trúc báo cáo}
+\label{sec:cau_truc}
+
+Nội dung báo cáo đồ án được trình bày gồm sáu chương chính. Chương~\ref{chap:mo_dau} (chương hiện tại) giới thiệu bối cảnh, mục tiêu và phạm vi nghiên cứu. Chương~\ref{chap:tong_quan} trình bày tổng quan tài liệu và các công trình liên quan trong lĩnh vực gợi ý tuần tự, đa dạng hóa danh sách và Học tăng cường cho hệ thống gợi ý. Chương~\ref{chap:ly_thuyet} trình bày chi tiết cơ sở lý thuyết và khung mô hình SRS ba giai đoạn. Chương~\ref{chap:cai_dat} mô tả môi trường thực nghiệm GPU, đóng góp mã nguồn hạ tầng và siêu tham số huấn luyện. Chương~\ref{chap:ket_qua} phân tích kết quả thực nghiệm tái lập trên tập Beauty, kết quả mở rộng trên tập Sports và thảo luận về sự đánh đổi đa dạng--chính xác. Chương~\ref{chap:ket_luan} tổng kết đóng góp, nêu hạn chế và định hướng phát triển.

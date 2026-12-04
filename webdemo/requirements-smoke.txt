@@ -1,0 +1,5 @@
+# Minimal dependencies for validate_bundle.py (CPU); not the original Kaggle lockfile.
+torch>=2.6
+numpy>=1.24
+faiss-cpu>=1.7.4
+tqdm>=4.65

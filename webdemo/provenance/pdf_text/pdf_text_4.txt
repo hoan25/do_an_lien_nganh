@@ -1,0 +1,13 @@
+PAGE 1
+0.5700 0.5705 0.5710 0.5715 0.5720 0.5725 0.5730 0.5735
+ a d ng (ILD)
+0.05180
+0.05182
+0.05184
+0.05186
+0.05188
+0.05190 chính xác (HR@10)
+ICSRec Tham lam
+SRS (  án)
+S  ánh i Diversity - Relevance
+(Amazon Sports)

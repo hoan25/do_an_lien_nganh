@@ -1,0 +1,20 @@
+\chapter*{TÓM TẮT BÁO CÁO}
+\addcontentsline{toc}{chapter}{TÓM TẮT BÁO CÁO}
+
+Bài toán gợi ý tập hợp trong các hệ thống thương mại điện tử hiện đại đóng vai trò quan trọng nhằm giới thiệu một danh sách các sản phẩm vừa phù hợp vừa đa dạng tới người dùng. Tuy nhiên, phần lớn các hệ thống gợi ý tuần tự hiện nay chỉ tập trung xếp hạng riêng lẻ từng sản phẩm, dẫn đến hiện tượng trùng lặp thông tin và suy giảm độ đa dạng nội bộ danh sách.
+
+\medskip
+
+Trong đồ án liên ngành này, nghiên cứu tiến hành tái lập và mở rộng đánh giá thực nghiệm mô hình SRS  từ bài báo cơ sở của tác giả Chuan B. Nguyen và Dung T.K. Ha \cite{nguyen2025srs}. Khung làm việc mô-đun ba giai đoạn của SRS kết hợp giữa mô hình truy xuất tuần tự dày đặc ICSRec/SASRec \cite{kang2018sasrec, hsu2024icsrec}, tối ưu hóa toán học Submodular \cite{nemhauser1978submodular} và thuật toán Học tăng cường Soft Actor-Critic (SAC) \cite{haarnoja2018sac} để điều khiển linh hoạt sự đánh đổi giữa độ phù hợp và độ đa dạng.
+
+\medskip
+
+Về kết quả tái lập thực nghiệm, đồ án đã thực thi đầy đủ 100 epochs trên môi trường điện toán đám mây Kaggle GPU (NVIDIA Tesla T4) với tập dữ liệu chuẩn Amazon Beauty \cite{mcauley2015amazon}. Kết quả đo đạc đạt $HR@10 = 0{,}0890$ (tương đương khoảng 99\% kết quả bài báo gốc $0{,}0899$), $NDCG@10 = 0{,}0517$ và độ đa dạng $ILD = 0{,}5660$, khẳng định tính chính xác gần như hoàn hảo của việc tái lập thuật toán.
+
+\medskip
+
+Về thử nghiệm mở rộng, đồ án kiểm chứng thuật toán trên tập dữ liệu Amazon Sports \& Outdoors có quy mô lớn hơn khoảng 1,6 lần và độ thưa thớt cao hơn. Kết quả so sánh trong-dataset ghi nhận mô hình SRS đạt $HR@10 = 0{,}0519$ (tăng $+0{,}6\%$ so với baseline ICSRec greedy $0{,}0518$) đồng thời cải thiện $ILD$ từ $0{,}5700$ lên $0{,}5736$ ($+0{,}6\%$), chứng minh cơ chế Submodular RL duy trì hiệu quả đa dạng hóa trên miền dữ liệu mới mà không cần đánh đổi độ chính xác.
+
+\medskip
+
+Ngoài ra, đồ án xây dựng bộ công cụ tự động hóa quá trình huấn luyện và tạo file ánh xạ chỉ mục , giúp mã nguồn thích ứng trên nhiều hệ điều hành và đa dạng tập dữ liệu mà hoàn toàn bảo toàn 100\% logic thuật toán gốc.

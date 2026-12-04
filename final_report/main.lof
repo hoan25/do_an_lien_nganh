@@ -1,0 +1,20 @@
+\babel@toc {vietnamese}{}\relax 
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {3.1}{\ignorespaces Cấu trúc mô-đun ba giai đoạn nối tiếp nhau của hệ thống SRS \cite {nguyen2025srs}. Giai đoạn 1 (ICSRec-SAS) truy xuất ứng viên, Giai đoạn 2 tính điểm phù hợp, Giai đoạn 3 (Submodular+RL) xây dựng danh sách cuối cùng.\relax }}{8}{figure.caption.10}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Kiến trúc webdemo và vòng tương tác. Sơ đồ triển khai của đồ án được vẽ bằng diagrams.net, không phải hình trích từ bài báo.\relax }}{17}{figure.caption.14}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces Chọn hồ sơ Beauty số 2 và xem sáu sản phẩm trong lịch sử ban đầu. Lịch sử này là đầu vào tạo gợi ý của phiên minh họa.\relax }}{18}{figure.caption.15}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces Phần đầu hai danh sách ICSRec top-$k$ và SRS của cùng lượt suy luận Beauty. Ảnh chỉ hiển thị một phần danh sách top-10; bảng số liệu đang được thu gọn.\relax }}{19}{figure.caption.16}%
+\contentsline {figure}{\numberline {4.4}{\ignorespaces Tìm sản phẩm bằng ASIN B004756YJA để bổ sung một tương tác thử nghiệm. Tìm kiếm chỉ thay đổi kết quả tra cứu; nút xác nhận thêm mới cập nhật lịch sử và gợi ý.\relax }}{20}{figure.caption.17}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {5.1}{\ignorespaces Biểu đồ tương quan Đa dạng (ILD) và Chính xác (HR@10) trên hai tập dữ liệu. Mỗi điểm tương ứng với một cấu hình $\alpha $ khác nhau.\relax }}{25}{figure.caption.21}%
+\contentsline {figure}{\numberline {5.2}{\ignorespaces Đường cong huấn luyện trên tập Test cho Beauty (hàng trên) và Sports (hàng dưới). Đường ngang biểu thị giá trị tham chiếu từ bài báo gốc và baseline ICSRec greedy. Các chỉ số ổn định sau khoảng 20--30 epochs, cho thấy thuật toán hội tụ tốt.\relax }}{26}{figure.caption.22}%
+\contentsline {figure}{\numberline {5.3}{\ignorespaces Bảng số liệu của lượt Beauty ban đầu, được mở theo nhu cầu. Hai phương pháp cùng chọn mười sản phẩm nên có cùng ILD trong lượt này.\relax }}{28}{figure.caption.24}%
+\contentsline {figure}{\numberline {5.4}{\ignorespaces Lịch sử Beauty sau khi bổ sung sản phẩm ID 1. Nhãn sản phẩm mới giúp xác nhận thao tác đã cập nhật đúng đầu vào của mô hình.\relax }}{29}{figure.caption.25}%
+\contentsline {figure}{\numberline {5.5}{\ignorespaces Đủ mười sản phẩm của ICSRec top-$k$ trước và sau khi thêm tương tác trong cùng phiên Beauty. Thứ tự và tên sản phẩm lấy trực tiếp từ kết quả thực của ứng dụng.\relax }}{30}{figure.caption.26}%
+\contentsline {figure}{\numberline {5.6}{\ignorespaces Đủ mười sản phẩm của SRS trước và sau cùng thao tác thêm tương tác. Các dấu hiệu mới/rời danh sách hỗ trợ đối chiếu tác động của lịch sử đến đầu ra.\relax }}{31}{figure.caption.27}%
+\contentsline {figure}{\numberline {5.7}{\ignorespaces Thông tin hai lượt trước/sau do ứng dụng lưu lại. Mã yêu cầu và phiên bản lịch sử cho phép truy vết số liệu trong Bảng~\ref {tab:web_before_after}.\relax }}{31}{figure.caption.29}%
+\contentsline {figure}{\numberline {5.8}{\ignorespaces Phần đầu hai danh sách của lượt Sports, trích vùng trên của ảnh chụp đầy đủ. Ảnh chỉ minh họa một phần danh sách top-10 của mỗi phương pháp.\relax }}{32}{figure.caption.30}%
+\addvspace {10\p@ }

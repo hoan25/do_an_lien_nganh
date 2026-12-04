@@ -1,0 +1,630 @@
+PAGE 1
+SRS: Học tăng cường hỗ trợ tính
+Submodular cho Gợi ý Tập hợp Sản phẩm
+Chuan B. Nguyen và Dung T.K. Ha
+ORLab & Khoa Khoa học Máy tính, Trường Công nghệ Thông tin, Đại học Phenikaa
+Hà Nội, Việt Nam
+Email: 25800028@st.phenikaa-uni.edu.vn; dung.hathikim@phenikaa-uni.edu.vn
+T óm tắt nội dung
+Bài toán gợi ý tập hợp (slate recommendation) nhằm mục đích chọn ra một
+danh sách cuối cùng không chỉ phù hợp với người dùng mà còn đảm bảo sự đa dạng
+giữa các sản phẩm trong tập hợp đó. Tuy nhiên, hầu hết các hệ thống gợi ý tuần
+tự hiện nay lại xếp hạng các sản phẩm một cách độc lập và trả vềkứng viên hàng
+đầu, điều này có thể dẫn đến các gợi ý bị trùng lặp. Chúng tôi đề xuất mô hình
+SRS (Học tăng cường có hỗ trợ tính submodular cho việc gợi ý tập hợp sản phẩm)
+- một khung làm việc dạng mô-đun gồm ba giai đoạn để xây dựng các tập hợp gợi
+ý có chú trọng đến tính đa dạng.
+Khung làm việc này trước tiên truy xuất một tập hợp các sản phẩm ứng viên,
+sau đó ước lượng mức độ phù hợp của từng sản phẩm, và cuối cùng áp dụng một
+bộ tối ưu hóa submodularity đã được huấn luyện để xây dựng tập hợp cuối cùng. Ở
+giai đoạn cuối, một chính sách actor-critic cung cấp các tín hiệu điều khiển(αt, ηt),
+trong đóα t cân bằng giữa độ phù hợp và tính đa dạng, cònηt kiểm soát việc khám
+phá (exploration) trong quá trình huấn luyện.
+Được cài đặt với mô hình truy xuất ICSRec-SAS trên bộ dữ liệu chuẩn Amazon
+Beauty 2014 5-core, SRS đạt được HR@10 = 0.0893. So với phương pháp lựa chọn
+tham lam top-k thuần túy (pure greedy top-k) trên cùng một luồng xử lý, mô hình
+đã cải thiện Độ đa dạng nội bộ danh sách (Intra-List Diversity) từ 0.5126 lên 0.5651
+(+10.2
+1 Giới thiệu (Introduction)
+Các hệ thống gợi ý đã trở thành một thành phần thiết yếu của các nền tảng kỹ thuật
+số hiện đại, bao gồm thương mại điện tử, quảng cáo trực tuyến, dịch vụ phát trực tuyến
+và mạng xã hội [1, 14, 23]. Mục tiêu chính của chúng là xác định và hiển thị các sản
+phẩm khớp nhất với sở thích của người dùng từ một không gian ứng viên rộng lớn và
+thay đổi nhanh chóng. Tuy nhiên, trong các kịch bản gợi ý sản phẩm, mục tiêu không
+chỉ là truy xuất các sản phẩm phù hợp một cách riêng lẻ, mà còn là xây dựng một tập
+hợp gợi ý (recommendation slate) hoàn chỉnh nhằm mang lại cho người dùng trải nghiệm
+duyệt web hữu ích và đa dạng. Bất chấp những thành công đạt được, các hệ thống gợi
+ý hiện đại vẫn phải đối mặt với một số thách thức, bao gồm độ thưa thớt của dữ liệu,
+vấn đề khởi động lạnh (cold-start) đối với các sản phẩm mới, và sự thay đổi sở thích
+của người dùng theo ngữ cảnh, khiến cho việc gợi ý chính xác và thích ứng trở nên khó
+1
+
+PAGE 2
+khăn. Hơn nữa, việc tối ưu hóa chỉ hướng tới độ phù hợp có thể tạo ra các tập hợp gợi ý
+dư thừa/trùng lặp, trong khi các quy trình quy mô lớn, đặc biệt là những quy trình liên
+quan đến việc xếp hạng lại bằng Mô hình ngôn ngữ lớn (LLM), vẫn rất tốn kém về mặt
+tính toán.
+Trong bối cảnh này, cực đại hóa submodular (submodular maximization) cung cấp
+một khung tối ưu hóa tự nhiên cho các hệ thống gợi ý, đặc biệt là trong gợi ý tập hợp,
+nơi độ phù hợp, tính đa dạng và độ bao phủ cần được xem xét đồng thời. Thuộc tính "lợi
+ích giảm dần"(diminishing-returns) của nó giúp chọn ra các sản phẩm mang nhiều thông
+tin đồng thời giảm bớt sự trùng lặp giữa các sản phẩm được chọn [3]. Do đó, các phương
+pháp tiếp cận submodular đã được áp dụng rộng rãi cho các bài toán gợi ý chú trọng đến
+độ bao phủ và tính đa dạng, thường thông qua các thuật toán xấp xỉ tham lam nhằm
+cung cấp cả đảm bảo về mặt lý thuyết lẫn hiệu quả trong thực tế [1, 17, 18, 4]. Những
+hạn chế hiện tại thúc đẩy chúng tôi thiết kế một khung gợi ý lai kết hợp giữa truy xuất
+ứng viên hiệu quả, tính điểm độ phù hợp và tối ưu hóa tập hợp dựa trên submodularity.
+Trong nghiên cứu này, chúng tôi xem xét bài toán gợi ý tập hợp sản phẩm, trong đó mục
+tiêu là chọn ra một tập hợp có kích thước cố định gồmksản phẩm giúp cực đại hóa đồng
+thời cả độ phù hợp và tính đa dạng.
+Đóng góp của nghiên cứu.Trong bài báo này, chúng tôi đề xuất SRS (Học tăng
+cường có hỗ trợ tính submodular cho Gợi ý tập hợp sản phẩm), một khung làm việc
+dạng mô-đun gồm ba giai đoạn. Giai đoạn 1 truy xuất các sản phẩm ứng viên từ danh
+mục bằng cách sử dụng một mô hình truy xuất có thể tháo lắp (pluggable). Giai đoạn
+2 ước tính điểm phù hợp ở cấp độ sản phẩm; đối với các mô hình truy xuất dày đặc
+(dense retrievers), giai đoạn này có thể được tích hợp luôn vào quá trình truy xuất ứng
+viên. Giai đoạn 3 thực hiện tối ưu hóa ở cấp độ tập hợp bằng cách huấn luyện một tác
+tử actor-critic để thiết lập hành động điều khiển(αt, ηt)và áp dụng bộ chọn tham lam
+submodularity dựa trên một hạt nhân đa dạng tham số (parametric diversity kernel). Ở
+đây,α t kiểm soát sự cân bằng giữa độ phù hợp và tính đa dạng, trong khiηt kiểm soát sự
+khám phá tham lam trong thời gian huấn luyện, cho phép tối ưu hóa tập hợp một cách
+có kiểm soát. Thiết kế mô-đun cho phép các thành phần truy xuất và tính điểm phù hợp
+có thể được thay thế độc lập, trong khi bộ tối ưu hóa tập hợp có thể được tinh chỉnh khi
+phân phối điểm truy xuất thay đổi đáng kể.
+Những đóng góp chính của công trình này được tóm tắt như sau: (1) Đề xuất SRS,
+một khung ba giai đoạn dạng mô-đun tách biệt quá trình tạo ứng viên và tính điểm
+phù hợp khỏi quá trình tối ưu hóa cấp độ tập hợp, cho phép sử dụng các mô hình truy
+xuất khác nhau như các thành phần giai đoạn một; (2) Xây dựng một mục tiêu phạt
+submodular không đơn điệu (non-monotone) làm khuôn mẫu lý thuyết cho sự đa dạng
+hóa tập hợp và phân tích các thuộc tính submodularity của nó; (3) Bộ chọn tham lam
+sử dụng trực tiếp khuôn mẫu submodularFsubθ (Phương trình (2)) làm mục tiêu triển
+khai thực tế. Theo đó, chúng tôi trình bày bộ chọn tham lam này như một thuật toán
+heuristic thực tiễn cho submodularity; (4) Chúng tôi giới thiệu một cơ chế đánh đổi phù
+hợp - đa dạng có thể kiểm soát, trong đó một chính sách actor-critic tham số hóa hành
+động điều khiển hai chiều(αt, ηt), và chúng tôi phân tích thực nghiệm cách thức cơ chế
+đánh đổi được học này hoạt động (Phần 5.2); (5) Chúng tôi tiến hành các thử nghiệm
+trên tập dữ liệu Amazon Beauty 2014 5-core và cho thấy rằng SRS cải thiện HR@k so
+với SASRec và BERT4Rec, đồng thời đạt được tính đa dạng nội bộ danh sách và độ bao
+phủ danh mục cao hơn đáng kể so với các phương pháp cơ sở tham lam top-k (greedy
+top-k baselines).
+Đóng góp cốt lõi của SRS không nằm ở việc đề xuất một hàm submodular mới, mà
+2
+
+PAGE 3
+ở việc tích hợp kiểm soát đánh đổi thích ứng dựa trên RL với việc tối ưu hóa tập hợp bị
+giới hạn bởi quá trình truy xuất (retrieval-constrained slate optimization).
+2 Các nghiên cứu liên quan (Related Work)
+Các hệ thống gợi ý đã được nghiên cứu sâu rộng qua nhiều mô hình lớn, bao gồm lọc
+cộng tác (collaborative filtering), phân tích ma trận (matrix factorization), gợi ý tuần
+tự (sequential recommendation), và gợi ý dựa trên đồ thị (graph-based recommendation)
+[20, 14, 11], v.v. Các phương pháp cổ điển này cung cấp những mô hình nền tảng để dự
+đoán sở thích, trong khi các phương pháp tiếp cận dựa trên mạng nơ-ron gần đây đã cải
+thiện hơn nữa khả năng học biểu diễn (representation learning) từ các tương tác giữa
+người dùng và sản phẩm. Các mô hình gợi ý tuần tự, chẳng hạn như SASRec [14] và
+BERT4Rec [23], mô hình hóa hành vi lịch sử của người dùng và thường tạo ra danh sách
+gợi ý bằng cách xếp hạng các sản phẩm dựa trên điểm số phù hợp dự đoán.
+Tuy nhiên, hầu hết các hệ thống gợi ý tuần tự cạnh tranh nhất hiện nay lại tối ưu hóa
+các mục tiêu xếp hạng trên từng sản phẩm độc lập (per-item ranking) và trả về top-k
+sản phẩm đơn thuần theo điểm số. Phương pháp này không tính toán rõ ràng đến sự dư
+thừa/trùng lặp giữa các sản phẩm bên trong danh sách gợi ý cuối cùng. Hậu quả là, khi
+các tương tác tiếp theo có khả năng xảy ra của người dùng chỉ tập trung vào một nhóm
+sản phẩm hẹp (narrow product cluster), kết quả top-kcó thể chứa các sản phẩm gần
+như giống hệt nhau (near-duplicate items). Điều này dẫn đến Độ đa dạng nội bộ danh
+sách (Intra-List Diversity - ILD) thấp, độ bao phủ danh mục hạn chế, và tiềm ẩn nguy
+cơ làm trầm trọng thêm sự thiên vị phổ biến (popularity-bias) hoặc hiệu ứng bong bóng
+lọc (filter-bubble effects).
+Gần đây, các hệ thống gợi ý ngày càng tận dụng Mô hình ngôn ngữ lớn (LLM) để hiểu
+ngữ nghĩa, mô hình hóa hành vi tuần tự và gợi ý tạo sinh [25, 22, 12]. Tuy nhiên, nhiều
+phương pháp trong số này vẫn có chi phí tính toán rất đắt đỏ đối với các danh mục sản
+phẩm lớn và thường không trực tiếp tối ưu hóa tập hợp gợi ý ở cấp độ danh sách (list
+level). Bên cạnh việc dự đoán các sản phẩm phù hợp riêng lẻ, một hướng nghiên cứu quan
+trọng khác lại công thức hóa việc gợi ý như một bài toán tối ưu tổ hợp (combinatorial
+optimization problem), đặc biệt là trong gợi ý tập hợp (slate recommendation). Bài toán
+gợi ý tập hợp trong [1] hướng tới việc chọn ra một bộ gồmksản phẩm không chỉ phù
+hợp với người dùng mà còn phải đa dạng về mặt nội bộ. Một tập hợp chứa các sản phẩm
+gần như giống hệt nhau có thể mang lại rất ít giá trị tiện ích (utility) bổ sung sau khi
+người dùng xem sản phẩm đầu tiên, ngay cả khi mỗi sản phẩm đó đều có điểm phù hợp
+cá nhân cao.
+Gần đây, cực đại hóa submodular (submodular maximization) đã trở thành một trong
+những chủ đề nóng đối với bài toán này. Đã có một lượng lớn các nghiên cứu phát triển
+thuật toán xấp xỉ cho việc cực đại hóa submodular dưới nhiều loại ràng buộc khác nhau
+[18, 17, 2]. Submodularity cung cấp một khuôn khổ tự nhiên cho việc gợi ý ở cấp độ tập
+hợp, bởi vì thuộc tính "lợi ích giảm dần"(diminishing-returns) của nó nắm bắt được một
+trực giác thực tế: việc thêm một sản phẩm tương tự như những sản phẩm đã được chọn
+sẽ mang lại một lợi ích biên (marginal gain) nhỏ hơn. Các hàm submodular như hàm vị
+trí cơ sở (facility-location) và hàm bao phủ (coverage functions) cũng đã được áp dụng
+vào bài toán tóm tắt văn bản [15] và hình thành nền tảng lý thuyết cho việc lựa chọn
+tập con có chú trọng đến sự đa dạng. Các phương pháp này xây dựng bài toán gợi ý và
+lựa chọn tập con cá nhân hóa thành cực đại hóa submodular có ràng buộc.
+3
+
+PAGE 4
+Mirzasoleiman và cộng sự [17] đã đề xuất FANTOM, một thuật toán nhanh để cực
+đại hóa các hàm submodular có thể không đơn điệu (possibly non-monotone) dưới nhiều
+ràng buộc, với các ứng dụng trong việc tóm tắt dữ liệu cá nhân hóa và gợi ý phim. Gần
+đây hơn, Mehrotra và Vishnoi [16] đã nghiên cứu cực đại hóa submodular cho hệ thống
+gợi ý trong bối cảnh có sự thiên vị (biases). Họ chỉ ra rằng các biện pháp can thiệp công
+bằng dựa trên ràng buộc tiêu chuẩn có thể thất bại trong việc cung cấp các đảm bảo về
+tiện ích hệ số không đổi (constant-factor utility) cho các mục tiêu submodular, đồng thời
+đề xuất một thuật toán cân bằng giữa việc cực đại hóa tiện ích và sự đại diện theo tỷ lệ
+(proportional representation). Những công trình này làm nổi bật vai trò của tối ưu hóa
+submodular như một khuôn khổ có nguyên lý vững chắc cho việc gợi ý cấp độ tập hợp,
+nơi mà độ phù hợp, tính đa dạng, các ràng buộc và sự đại diện chú trọng đến thiên vị
+(bias-aware representation) cần phải được xem xét đồng thời.
+Các phương pháp tối ưu hóa submodular hiện tại tỏ ra hiệu quả trong việc chọn ra
+các tập hợp sản phẩm đa dạng và tuân thủ ràng buộc, nhưng chúng thường phụ thuộc
+vào các điểm số phù hợp cố định và các tham số đánh đổi phù hợp - đa dạng được thiết
+kế thủ công. Trong khi đó, các hệ thống gợi ý dựa trên LLM dù cải thiện được khả năng
+hiểu ngữ nghĩa và chất lượng xếp hạng lại, nhưng chúng thường đắt đỏ và thường chỉ
+tối ưu hóa độ phù hợp trước khi bước vào giai đoạn xây dựng tập hợp cuối cùng. Được
+thúc đẩy bởi những hạn chế này, mô hìnhSRSkết hợp quá trình truy xuất ứng viên,
+xếp hạng lại độ phù hợp, tối ưu hóa tập hợp bằng submodularity và học tăng cường để
+kiểm soát sự cân bằng giữa độ phù hợp và tính đa dạng trong bài toán gợi ý tập hợp sản
+phẩm.
+3 Kiến thức cơ sở (Preliminaries)
+Trong bài toán gợi ý sản phẩm, hệ thống được yêu cầu phải xây dựng một tập hợp (slate)
+có kích thước cố định thay vì đánh giá các sản phẩm một cách độc lập[cite: 6]. Thiết
+lập này tự nhiên dẫn đến một bài toán lựa chọn tập hợp (set-selection problem), trong
+đó các sản phẩm được chọn không những phải phù hợp với ngữ cảnh hiện tại của người
+dùng mà còn phải đa dạng lẫn nhau[cite: 6].
+Định nghĩa 1 (Gợi ý Tập hợp Sản phẩm)Cho một người dùngu, lịch sử tương
+tácH u, và một truy vấn ngữ cảnhq, gọiV=C(u, q)là tập ứng viên được truy xuất từ
+danh mục sản phẩm[cite: 6]. Bài toán gợi ý tập hợp sản phẩm nhằm mục đích chọn ra
+một tập hợpS⊆Vvới kích thước|S|=k, sao cho các sản phẩm được chọn cùng cực
+đại hóa được độ phù hợp và tính đa dạng[cite: 6]:
+S∗ = arg max
+S⊆V,|S|=k
+Fθ(S|u, α),(1)
+trong đóF θ biểu thị mục tiêu tính điểm phù hợp-đa dạng ở cấp độ tập hợp,ulà người
+dùng với lịch sử tương tácHu,α∈[0,1]là tham số đánh đổi giữa độ phù hợp và tính
+đa dạng, vàθbiểu thị các tham số có thể học được của hạt nhân đa dạng (diversity
+kernel)[cite: 6].
+Để mô hình hóa chất lượng tổng thể của một tập hợp gợi ý, chúng tôi sử dụng một
+hàm tập hợp (set function) được định nghĩa trên các tập con của tập ứng viênV[cite: 6].
+Một thuộc tính tự nhiên để nắm bắt việc kiểm soát tính đa dạng và sự dư thừa/trùng
+lặp là tính submodular (submodularity)[cite: 6]. Thuộc tính này công thức hóa đặc tính
+"lợi ích giảm dần"(diminishing-returns): việc thêm một sản phẩm vào một tập hợp nhỏ
+4
+
+PAGE 5
+sẽ mang lại lợi ích biên (marginal gain) không nhỏ hơn so với việc thêm chính sản phẩm
+đó vào một tập hợp lớn hơn[cite: 6].
+Định nghĩa 2 (Tính Submodular)Một hàm tập hợpF: 2 V →R +, được định
+nghĩa trên tất cả các tập con của một tập cơ sởVcó kích thướcn, được gọi là submodular
+khi và chỉ khi với mọiA⊆B⊆Vvàe /∈B, ta có[cite: 6]:
+F(e|A) =F(A∪ {e})−F(A)≥F(B∪ {e})−F(B) =F(e|B),
+trong đóF(e| ·)được gọi là sự đóng góp (contribution) hoặc lợi ích biên (marginal gain)
+của phần tửeđối với một tập hợp[cite: 6].
+4 Khunglàmviệccủachúngtôi:SRS(Ourframework:
+SRS)
+Mô hình SRS giải quyết các thách thức đã đề cập bằng cách tuân theo các khái niệm
+được minh họa trong Hình 1.
+Hình 1: Hệ thống SRS ba giai đoạn bao gồm mô hình truy xuất, tiếp theo là mô hình xếp
+hạng lại (reranker), và sau đó được tăng cường bởi một mô hình tối ưu hóa submodular
+để tạo ra gợi ý tập hợp top-k.
+Đường ống (pipeline) của hệ thống bao gồm ba giai đoạn [6]: (1) Truy xuất (Giai đoạn
+1): một mô hình truy xuất sẽ lấy ra top-mứng viên (m≫k) thông qua tìm kiếm láng
+giềng gần nhất xấp xỉ (approximate nearest-neighbor search); giai đoạn này được đóng
+băng (frozen) trong suốt quá trình huấn luyện RL. (2) Tính điểm phù hợp (Giai đoạn
+2): một mô hình tính điểm gán mức độ phù hợpr(i)cho mỗi ứng viên; với một mô hình
+truy xuất dày đặc (dense retriever), các điểm tích vô hướng (inner-product scores) của
+nó đóng vai trò trực tiếp làm các ước lượng độ phù hợp, gộp Giai đoạn 1 và Giai đoạn 2
+thành một lượt truyền tiến (forward pass) duy nhất. (3) Tối ưu hóa tập hợp (Giai đoạn
+3): một chính sách RL actor-critic xuất ra(αt, ηt)và một thuật toán tham lam chú trọng
+đến tính đa dạng (greedy diversity-aware algorithm) sẽ xây dựng tập hợp cuối cùng gồm
+ksản phẩm.
+5
+
+PAGE 6
+4.1 Mục tiêu Tập hợp Submodularity và Xây dựng Tập hợp
+Thamlam(SubmodularitySlateObjectiveandGreedySlate
+Construction)
+Giả sửr u(i)biểu thị điểm số truy xuất của sản phẩmiđối với trạng thái người dùng
+u(ví dụ: độ tương đồng cosine từ tìm kiếm ANN), vàei ∈R d là một vector nhúng sản
+phẩm (item embedding) được học từ mô-đun đa dạng (được huấn luyện độc lập với mô
+hình truy xuất). Theo các nghiên cứu trước đây về gợi ý chú trọng đa dạng và tối ưu hóa
+tập hợp submodular [1, 5, 3, 17], chúng tôi đưa ra dạng phạt submodular (submodular
+penalty) như sau:
+F subθ (S|u, α) =α ∑︂
+i∈S
+ru(i)−(1−α)
+∑︂
+{i,j}⊆S
+κθ(i, j);(2)
+trong đóα∈[0,1]kiểm soát sự đánh đổi giữa độ phù hợp và tính đa dạng. Tổng thứ hai
+được tính trên các cặp sản phẩm không phân biệt thứ tự (unordered item pairs) trong
+S; do đó nó bằng0khi|S|<2. Khác với MMR cổ điển (thường cố định hệ số đa dạng
+từ trước), khung làm việc của chúng tôi bộc lộαnhư một tham số điều khiển của bộ tối
+ưu hóa tập hợp, được thiết lập bởi chính sách học tăng cường.
+Hạt nhân tương đồng sản phẩm (item similarity kernel) được định nghĩa là:
+κθ(i, j) = exp
+(︃
+− 1−cos(e i, ej)σ )︃ , σ= exp(logσ),(3)
+đây là một hạt nhân kiểu RBF [21] được áp dụng cho khoảng cách cosine thay vì khoảng
+cách Euclid, tương tự như các công thức tương đồng trong học khoảng cách đo (metric-
+learning) [10]. Vìκ θ(i, j)≥0, số hạng thứ hai trong Phương trình (2) sẽ phạt các tập
+hợp dư thừa: việc thêm một sản phẩm tương tự như các sản phẩm đã được chọn sẽ phải
+chịu một mức phạt lớn hơn.
+Định lý 1Với bất kỳ tham sốα∈[0,1]cố định nào, giả sửκ θ(i, j)≥0, hàm khuôn
+mẫu (template function)F subθ (S|u, α)trong Phương trình (2) là submodular.
+Chứng minh.Với mọiS⊆Vvàx /∈S, lợi ích biên (marginal gain) của việc thêmx
+là:
+∆sub(x|S) =F subθ (S∪ {x} |u, α)−Fsubθ (S|u, α)
+=αr u(x)−(1−α)
+∑︂
+i∈S
+κθ(i, x).
+Với mọiA⊆B⊆Vvàx /∈B, vìκ θ(i, x)≥0với mọii, ta có ∑︁i∈A κθ(i, x)≤∑︁
+i∈B κθ(i, x). Do đó,∆sub(x|A)≥∆ sub(x|B). Đây chính là thuộc tính lợi ích giảm
+dần của tính submodular [18].■
+Nhận xét 1Khuôn mẫu trong Phương trình (2) không nhất thiết phải đơn điệu (non-
+monotone). Mặc dù thành phần độ phù hợp là modular và không giảm khiru(i)≥0,
+nhưng hình phạt dư thừa từng cặp có thể khiến lợi ích biên∆sub(x|S)trở thành số âm
+khixcực kỳ giống với các sản phẩm đã có trongS.
+Vớiα t và một núm điều chỉnh sự khám phá (exploration knob)ηt từ chính sách RL,
+bộ chọn tham lam bắt đầu từ tập rỗngS0 =∅và lặp lại việc thêm sản phẩm cho đến
+khi|S|=k. Tại mỗi bước, lợi ích biên cho mỗi sản phẩm khả thi được tính toán bằng
+cách sử dụng hàm mục tiêu khuôn mẫu submodular (Phương trình (2)):∆(x|S) =
+F subθ (S∪ {x} |u, αt)−F subθ (S|u, α t), vớix∈V\S.
+6
+
+PAGE 7
+Trong quá trình huấn luyện,η t kiểm soát việc khám phá ngẫu nhiên (stochastic
+exploration) trong bộ chọn (vốn dĩ là tham lam) thông qua quy tắc khám phá dựa
+trênϵ-greedy và softmax thường được sử dụng trong học tăng cường [24]:ϵ(ηt) = 0.5η t,
+τ(η t) =τ min + (τmax −τ min)ηt. Với xác suất1−ϵ(η t), sản phẩm có lợi ích biên lớn nhất
+sẽ được chọn:x ∗ = arg maxx∈V\S ∆(x|S). Nếu không,x ∗ được lấy mẫu từ phân phối
+Softmax(∆/τ(η t)).
+Cơ chế khám phá này chỉ được sử dụng cho việc huấn luyện. Trong quá trình đánh
+giá (evaluation), nhánh ngẫu nhiên bị vô hiệu hóa và bộ chọn sẽ sử dụng lựa chọn tham
+lam tất định (deterministic greedy selection), do đó các chỉ số xếp hạng được báo cáo là
+mang tính tất định. Tất cả các giá trị hạt nhân từng cặpκθ(i, j)choi, j∈Vđược tính
+toán trước một lần cho mỗi người dùng (một phép nhân ma trận trên GPU duy nhất),
+và các lợi ích biên được tính toán dưới dạng vector hóa (vectorized form) trên tất cả các
+sản phẩm khả thi tại mỗi bước tham lam.
+4.2 ChínhsáchHọctăngcường(ReinforcementLearningPolicy)
+Trạngthái(State).Trạngtháingườidùngđượcmãhóabởimộtbộmãhóa(STATEENCODER),
+kết hợp một mạng GRU trênhvector nhúng sản phẩm (item embeddings) gần nhất với
+một bản tóm tắt gộp trung bình (mean-pooled summary):
+xt =GRU([e iτ ;f τ ]t−1τ=t−h ), h t = 1h
+t−1∑︂
+τ=t−h
+eiτ , s t =MLP([x t;h t])∈R ds,
+trong đóe iτ ∈R ds là một vector nhúng sản phẩm được học vàfτ ∈Rlà một đặc trưng
+vô hướng tùy chọn (ví dụ: xếp hạng sao). Trạng thái ẩn cuối cùng của GRU làxt sẽ nắm
+bắt thứ tự tuần tự, trong khiht cung cấp một bản tóm tắt túi-sản-phẩm (bag-of-items
+summary) gọn nhẹ. Trong thực tế, bộ mã hóa này được đóng băng (frozen): các trạng
+thái được tính toán trước dưới cấu hìnhno_gradvà được lưu vào bộ nhớ đệm (cached),
+do đó chỉ có các tham số của mạng actor-critic mới nhận được các bản cập nhật gradient.
+Hành động (Action).Hành độnga t = (α t, ηt)∈[0,1] 2 bao gồm hai núm điều
+chỉnh:α t kiểm soát sự đánh đổi giữa độ phù hợp và tính đa dạng trongFsubθ , vàη t
+kiểm soát sự khám phá tham lam (greedy exploration) trong quá trình huấn luyện (Phần
+4.1). Kế thừa cách tham số hóa chính sách Gaussian bị ép (squashed Gaussian policy
+parameterization) được sử dụng trong thuật toán Soft Actor-Critic (SAC) [8, 9], tác tử
+(actor) tham số hóa một chính sách Gaussian trong một không gian tiềm ẩn không bị
+ràng buộc (unconstrained latent space):
+(µt,logσ t) =π ϕ(st),˜a t ∼ N(µt, σ2t I);a t = (αt, ηt) =σ(˜at),
+trong đóσ(·)là phép ánh xạ sigmoid theo từng phần tử (element-wise) về khoảng[0,1].
+Môi trường và bộ chọn tham lam nhận hành động bị chặn (bounded action)at, trong khi
+xác suất logarit của gradient chính sách (policy-gradient log-probability) được tính toán
+trên hành động tiềm ẩn trước khi ép (pre-squash latent action)˜at:
+logp ϕ(˜at |s t) =
+∑︂
+d
+logN(˜at,d;µ t,d, σ2t,d).(4)
+Một cách tương đương, nếu ta tính toán trực tiếp mật độ của hành động bị chặnat,
+ta phải đưa vào số hạng hiệu chỉnh thay đổi biến (change-of-variables correction term)
+7
+
+PAGE 8
+của hàm sigmoid từ các chính sách ngẫu nhiên bị chặn kiểu SAC [8, 9]:logπϕ(at |s t) =
+logN(logit(a t);µ t, σ2t I)− ∑︁d[loga t,d+log(1−a t,d)]. Trong quátrình đánhgiá(evaluation),
+chúng tôi sử dụng hệ số đánh đổi phù hợp - đa dạng mang tính tất địnhαt =σ(µ t,α)và
+lựa chọn tham lam tất định.
+Phần thưởng (Reward).Chúng tôi sử dụng một phần thưởng trúng đích được định
+hình (shaped hit reward) với một điểm thưởng vị trí (position bonus) và một hình phạt
+trượt (miss penalty) nhỏ:
+Rt =
+{︄
+wt
+(︂
+1 +ρ k−1−rank(St)k
+)︂
+,nếu sản phẩm mục tiêu∈S t,
+−pmiss,trong trường hợp ngược lại,
+(5)
+trong đó rank(St)là vị trí (với chỉ số bắt đầu từ 0) của sản phẩm mục tiêu trong tập hợp,
+ρ= 0.2là hệ số thưởng xếp hạng,p miss = 0.01, vàw t ∈[0,1]là một trọng số xếp hạng
+sao tùy chọn (wt = 1khi không có sẵn xếp hạng cho từng mục tiêu, giống như trong các
+thử nghiệm được báo cáo). Điểm thưởng vị trí khuyến khích việc đặt sản phẩm mục tiêu
+ở vị trí cao hơn trong tập hợp, trong khi hình phạt trượt giúp tránh hiện tượng gradient
+bằng0hoàn toàn khi hệ thống đoán trượt.
+Nhà phê bình (Critic).Một mạng nơ-ron đa lớp (MLP) giá trị sẽ ước lượngVψ(st).
+Chúng tôi định nghĩa phần dư chênh lệch thời gian (temporal-difference residual) và phiên
+bản chuẩn hóa của nó như sau:
+δt =R t +γV ψ(st+1)−V ψ(st),(6)
+¯At = δt −µ δ
+σδ +ϵ ,(7)
+trong đóµ δ vàσ δ là các thống kê trên mini-batch (mini-batch statistics). Trong hàm
+mất mát của tác tử (actor loss),¯At được xem như một ước lượng lợi thế dừng-gradient
+(stop-gradient advantage estimate).
+4.3 Mục tiêu Huấn luyện Chung (Joint Training Objective)
+Hai bộ tối ưu hóa (optimizers) độc lập được cập nhật tại mỗi bước huấn luyện. Bộ tối
+ưu hóa RL cực tiểu hóa tổn thất (losses) của nhà phê bình (critic) và tác tử (actor):
+LRL =L critic +L actor,(8)
+trong khi một bộ tối ưu hóa riêng biệt cập nhật các tham sốθcủa mô-đun đa dạng
+bằng cách sử dụngLsub (được định nghĩa bên dưới). Hai mục tiêu này được tối ưu hóa
+đồng thời nhưng với các bước cập nhật gradient riêng biệt, do đó không có trọng số đánh
+đổi toàn cục (global trade-off weight) nào liên kết chúng. Tổn thất của nhà phê bình
+là:L critic = (Vψ(st)−sg[R t +γV ψ(st+1)])2, trong đó sg[·]biểu thị toán tử dừng-gradient
+(stop-gradient operator).
+Tác tử được cập nhật bằng cách sử dụng xác suất logarit Gaussian của hành động
+trước khi ép (pre-squash action) đã tạo ra tập hợp [8, 9]:
+Lactor =−sg[ ¯At] logp ϕ(˜at |s t) +β bc
+⃦⃦ηcurt −sg[η beht ]⃦⃦2 −β entH[πϕ(· |st)].(9)
+Ở đây,ηbeht là thành phần núm-khám-phá (exploration-knob) của hành động bị chặn được
+lưu trữ trong bộ đệm phát lại (replay buffer), vàηcurt là thành phần tương ứng vừa được
+8
+
+PAGE 9
+lấy mẫu từ chính sách hiện tại. Bộ chuẩn hóa sao chép hành vi (BC regularizer) [7]chỉ
+được áp dụng cho chiềuηt (không áp dụng choαt), giúp ngăn chặn thành phần sao chép
+hành vi kéoαt về phía giá trị trung bình của bộ đệm và gây ra hiện tượng sụp đổ chính
+sách (policy collapse). Thành phần entropy−βentH[πϕ](tương đương vớiβ entE[logp ϕ])
+khuyến khích việc khám phá bằng cách phạt hiện tượng sụp đổ chính sách. Để hướng
+tác tử nghiêng về việc khám phá với trọng số độ phù hợp cao (high-relevance-weight
+exploration) ngay từ đầu, chiềuαcủa đầu ra tác tử được khởi tạo với độ lệch (bias) là
+logit(0.9)≈2.197, do đóα t ≈0.9ở epoch 0.
+Đối với mô-đun đa dạng, quá trình cài đặt sử dụng mục tiêu điểm-log được tính trọng
+số bằng phần thưởng (reward-weighted log-score objective) thay vì tổn thất phân loại
+nhị phân BCE (binary-classification BCE loss). Mô-đun trả về giá trị khuôn mẫu có thể
+lấy đạo hàmF subθ (St |u t, αt)của Phương trình (2) cho tập hợp được chọn (được đánh
+giá với thành phần độ phù hợp bị tách rời, do đó gradient chỉ truyền quaθ). Vì giá trị
+này có thể âm, nó được ánh xạ thành một xác suất thông qua hàm logistic sigmoidσ(·).
+Tổn thất của mô-đun phụ là:
+Lsub =L hit +λ rankLdiv-rank,
+Lhit =−R t log(max(qθ(St |u t, αt), ϵclamp)),
+Ldiv-rank =E[max(0,sim(e i, ej)−(1−m)) + max(0,sim(e i, ek) +m)],
+trong đó hàm log-sigmoid được tính toán trong không gian logarit để đảm bảo độ ổn
+định số học (numerical stability). Thành phầnLhit củng cố điểm số tập hợp cao chỉ trên
+các quá trình chuyển đổi có phần thưởng dương, tránh việc áp dụng gradient âm giả tạo
+mà hàmBCEWithLogitscó thể sinh ra khi dự đoán trượt (misses). Thành phầnLdiv-rank
+là một bộ chuẩn hóa biên (margin regularizer) có tác dụng ngăn chặn sự sụp đổ tính
+tương đồng (similarity collapse) giữa các cặp được chọnei, ej và đẩy các cặp ngẫu nhiên
+ei, ek ra xa nhau. Các quá trình chuyển đổi được lưu trữ trong một bộ đệm phát lại ngoài
+chính sách (off-policy replay buffer) tuân theo quy trình huấn luyện SAC tiêu chuẩn [8];
+một mini-batch được lấy mẫu tại mỗi bước cập nhật. Mô hình truy xuất (retriever) được
+đóng băng trong suốt quá trình huấn luyện.
+5 Thực nghiệm (Experiment)
+5.1 Thiết lập Thực nghiệm (Experimental Setup)
+Tập dữ liệu và giao thức đánh giá.Chúng tôi đánh giá khung làm việc được đề xuất
+trêntậpdữliệuAmazonBeauty20145-core(22.363ngườidùng,12.101sảnphẩm,198.502
+tương tác) với kích thước tập hợpk= 10. Chúng tôi áp dụng giao thức Bỏ-lại-2-mục-cuối
+(Leave-Last-2-Out - LL2O) tiêu chuẩn: quá trình huấn luyện sử dụng[i0, . . . , in−3]với
+một cửa sổ trượt (sliding window); quá trình xác thực (validation) dự đoánin−2 cho trước
+[i0, . . . , in−3]; quá trình kiểm tra (testing) dự đoánin−1 cho trước[i 0, . . . , in−2]. Thiết lập
+này khớp hoàn toàn với dữ liệu được sử dụng bởi ICSRec [19], tạo điều kiện thuận lợi
+cho việc so sánh trực tiếp, mặc dù các đường ống đánh giá (evaluation pipelines) có sự
+khác biệt (xem bên dưới).SRSđược thiết kế như một thành phần tăng cường tính đa
+dạng nằm trên cùng của một mô hình truy xuất đã đóng băng (frozen retriever); do đó,
+nó được đánh giá trong một đường ống bị giới hạn bởi truy xuất (retrieval-constrained
+pipeline): Giai đoạn 1 truy xuất top-m= 200ứng viên thông qua tìm kiếm tích vô hướng
+9
+
+PAGE 10
+FAISS (chiều dài lịch sửh= 20), và giai đoạn RL chọn rak= 10sản phẩm từ nhóm ứng
+viên này1.
+Để tham khảo, SASRec [14], BERT4Rec [23], và kết quả trong bài báo ICSRec [19]
+được đánh giá dưới dạng xếp hạng toàn bộ (full-ranking - sử dụng tất cả 12.101 sản phẩm
+làm ứng viên,h= 50), một giao thức ít bị ràng buộc hơn và nhìn chung là dễ dàng hơn.
+Bất chấp thiết lập khắt khe hơn,SRSvẫn vượt trội hơn SASRec và BERT4Rec về chỉ số
+HR@10; các so sánh trực tiếp nên tính đến sự khác biệt về giao thức này. Để có một sự
+so sánh công bằng (apples-to-apples) trong cùng một đường ống, chúng tôi đưa vào một
+phương pháp cơ sở tham lam lấy top-10 của ICSRec (ICSRec top-10 greedy baseline),
+phương pháp này lấy 10 sản phẩm hàng đầu theo điểm số FAISS thô từ cùng một chỉ
+mục FAISS-200/h= 20, không có quá trình xếp hạng lại bằng submodular.
+Truy xuất và tính điểm độ phù hợp.Chúng tôi cài đặt Giai đoạn 1 với ICSRec-
+SAS [19], một mô hình truy xuất dày đặc (dense retriever) dựa trên SASRec được huấn
+luyện với ba mục tiêu: cross-entropy full-softmax trên toàn bộ|I|sản phẩm, Học đối chiếu
+nhất quán ý định (Intent-Consistent Contrastive Learning - CICL), và Học đối chiếu ý
+định chi tiết (Fine-grained Intent Contrastive Learning - FICL). Mục tiêu full-softmax
+đặc biệt hữu ích đối với mô hình truy xuất dày đặc bởi vì, khác với InfoNCE trong-batch
+(in-batch InfoNCE) chỉ sử dụngB−1mẫu âm (negatives) ở mỗi bước, nó xử lý tất cả
+|I|sản phẩm như các mẫu âm và do đó có thể tạo ra các vector nhúng sản phẩm có tính
+phân biệt cao hơn.
+Tại thời điểm suy luận (inference time), đầu ra tự chú ý (self-attention) ở vị trí cuối
+cùng được sử dụng làm vector nhúng truy vấn của người dùng. Top-m= 200sản phẩm
+ứng viên được truy xuất bằng cách sử dụng chỉ mục tích vô hướng chính xác FAISS [13].
+Vì ICSRec là một mô hình truy xuất dày đặc, các điểm tương đồng của nó cung cấp
+các ước lượng độ phù hợp có ý nghĩa. Do đó, trong cài đặt thực nghiệm này, Giai đoạn
+2 được bỏ qua và các điểm tương đồng FAISS được sử dụng trực tiếp làmru(i)trong
+Phương trình (2). Ngược lại, một mô hình truy xuất thưa thớt (sparse retrieval model)
+như BM25 sẽ cần một bộ xếp hạng lại (reranker) riêng biệt để thu được các điểm phù
+hợp đã hiệu chuẩn, điều này có thể làm tăng chi phí suy luận.
+Bảng 1: Cấu hình siêu tham số (Hyperparameter configuration).
+Siêu tham số Giá trị Siêu tham số Giá trị
+Kích thước tập hợpk10 Kích thước mini-batch 32
+Số ứng viên truy xuấtm200 LR (RL)3×10 −4
+Chiều dài lịch sửh20 LR (Sub+Encoder)1×10 −3
+Số chiều mã hóa trạng tháids 128 Số bước/epoch 500
+Số chiều ẩn Actor/Critic 256 Số Epoch 100
+Số chiều nhúng sản phẩm 64 Bộ đệm phát lại (Replay buffer) 10.000
+Hệ số chiết khấuγ0.9 λrank 0.1
+βbc 0.01 βent 0.005
+Khởi tạoα0.9 (bias = 2.197)
+Các độ đo (Metrics).Chúng tôi báo cáo Tỷ lệ trúng tạik(Hit Rate - HR@k), Mức
+tăng thông tin tích lũy có chiết khấu chuẩn hóa (NDCG@k), và Thứ hạng nghịch đảo
+trung bình (MRR@k) để đánh giá độ phù hợp. Đối với tính đa dạng, chúng tôi tính toán
+Độ đa dạng Nội bộ Danh sách (Intra-List Diversity - ILD) bằng khoảng cách cosine từng
+cặp trung bình trong tập hợp được trả về sử dụng các vector nhúng sản phẩm ICSRec đã
+10
+
+PAGE 11
+đóng băng, để tất cả các phương pháp đều được chấm điểm bằng một không gian biểu
+diễn chung, cố định. Độ bao phủ danh mục (Catalog coverage) được đo lường bằng tỷ lệ
+các sản phẩm trong danh mục xuất hiện trong ít nhất một tập hợp được trả về trên tất
+cả người dùng trong tập kiểm tra.
+5.2 Kết quả Thực nghiệm (Experimental Results)
+Kết quả chính (Main results).Bảng 2 báo cáo các kết quả chính trên tập kiểm tra.
+So với SASRec và BERT4Rec, khung làm việc của chúng tôi cải thiện chỉ số HR@10 lần
+lượt là43.1%và48.6%. Một sự so sánh có kiểm soát chặt chẽ hơn là với phương pháp
+cơ sở ICSRec tham lam top-10 (ICSRec top-10 greedy), phương pháp này lấy 10 sản
+phẩm hàng đầu dựa trên điểm số FAISS thô từ cùng một chỉ mục (không có xếp hạng lại
+submodular,h= 20, loại trừ các sản phẩm đã xem); phương pháp cơ sở này đạt HR@10
+=0.0959và ILD =0.5126. So với phương pháp cơ sở tham lam trên cùng một đường
+ống này, phương pháp của chúng tôi đã cải thiện ILD thêm+10.2%(0.5126→0.5651)
+với mức đánh đổi là giảm6.9%đối với HR@10 (0.0959→0.0893), phản ánh sự đánh đổi
+cố hữu giữa tính đa dạng và độ phù hợp được đưa vào bởi giai đoạn RL submodular. So
+với kết quả trong bài báo ICSRec (HR@10 =0.0963, xếp hạng trên toàn bộ danh mục,
+h= 50), đường ống FAISS-200/h= 20của chúng tôi đạt HR@10 =0.0893(−7.3%);
+khoảng cách này phản ánh cửa sổ lịch sử và ngân sách truy xuất ngắn hơn thay vì do lớp
+đa dạng RL. Những kết quả này xác nhận rằng bộ tối ưu hóa submodular được hướng
+dẫn bởi RL đa dạng hóa các gợi ý một cách hiệu quả với một mức chi phí độ phù hợp có
+thể kiểm soát được.
+Bảng 2: So sánh trên tập kiểm tra của bộ dữ liệu Amazon Beauty 2014 5-core.†: ICSRec
+top-10 lấy 10 sản phẩm hàng đầu bằng điểm tích vô hướng FAISS thô (h= 20, loại
+trừ sản phẩm đã xem), không có xếp hạng lại submodular.‡: Bài báo ICSRec sử dụng
+checkpoint epoch 300 vớih= 50. Độ bao phủ đối vớiPhương pháp của chúng tôi
+(Ours)là tỷ lệ của danh mục 12.101 sản phẩm xuất hiện trong ít nhất một tập hợp
+kiểm tra (được đo ở checkpoint xác thực tốt nhất; độ bao phủ xác thực ổn định ở mức
+0.837-0.844 qua tất cả 100 epoch). “–” chỉ ra rằng chỉ số không được báo cáo hoặc không
+áp dụng cho phương pháp cơ sở đó.
+Phương pháp (Method) HR@10 NDCG@10 MRR@10 ILD Độ bao phủ
+Random 0.0003 – – – –
+SASRec [14]∗ 0.0624 – – – –
+BERT4Rec [23]∗ 0.0601 – – – –
+ICSRec (bài báo)‡ [19]0.0963– – 0.5126 § –
+ICSRec top-10 (tham lam)† 0.0959 – – 0.5126 –
+Phương pháp của chúng tôi (Ours)0.08930.0521 0.0407 0.5651 0.843
+Ghi chú giao thức (Protocol note). ∗Các con số của SASRec và BERT4Rec được lấy
+từ ICSRec [19], trong đó đánh giá lại các đường cơ sở này trên cùng một phân chia dữ
+liệu theo dạng xếp hạng toàn bộ (tất cả 12.101 sản phẩm,h= 50); các giao thức đánh giá
+khác với chúng tôi.§ICSRec ILD được đo lại ở đây sử dụng các vector nhúng đóng băng
+của ICSRec trên cùng các tập hợp kiểm tra FAISS-200/h= 20; giá trị này không được báo
+cáo trong bài báo ICSRec gốc.
+Đánh giá thành phần (Ablation):αthích ứng so vớiαcố định.Để cô lập
+tác động củaαt được học, chúng tôi so sánh mô hình RL với các phương pháp cơ sở sử
+11
+
+PAGE 12
+dụngαcố định (bỏ qua tác tử thông qua ghi đèfixed_alpha) trong khi vẫn giữ nguyên
+hạt nhân submodularκ θ đã được huấn luyện. Giá trịαcố định tốt nhất được chọnchỉ
+dựa trên Hit@10 của tập xác thực, và các chỉ số trên tập kiểm tra của nó sau đó được
+báo cáo, do đó không có thông tin kiểm tra nào được sử dụng cho việc lựa chọn. Khiα
+tăng từ 0.5 lên 1.0, HR@10 tăng lên và ILD giảm xuống một cách đơn điệu, xác nhận
+rằngαkiểm soát sự đánh đổi giữa độ phù hợp và tính đa dạng đúng như dự định; tác
+động lên HR@10 là khiêm tốn vì điểm số truy xuất thôru(i)chi phối thành phần hạt
+nhân trừ khiαnhỏ. Giá trịα= 0.9được chọn từ tập xác thực và chính sách RL mang
+lại các chỉ số kiểm tra gần như giống hệt nhau (HR@10 0.0900 so với 0.0900, ILD 0.5625
+so với 0.5624 trong lần chạy với một seed duy nhất này). Khi kiểm tra tác tử đã được
+huấn luyện, đầu ra tất địnhαt =σ(µ t,α)gần như không đổi trên các người dùng (trung
+bình= 0.901, độ lệch chuẩn= 0.0012trên một mẫu 2.000 người dùng), vì vậy trên tập
+dữ liệu này, chính sách chủ yếu khôi phục một sự đánh đổi mạnh mẽ trên toàn cục thay
+vì một sự đánh đổi cá nhân hóa mạnh mẽ. Đáng chú ý, ILD vượt qua mức của phương
+pháp cơ sở tham lam (0.5126) trên toàn bộ dảiαđược thử nghiệm, chỉ ra rằng mức tăng
+tính đa dạng bắt nguồn từ hàm mục tiêu tập hợp submodular và hạt nhân được học của
+nó chứ không phải từ một giá trị cụ thể củaα.
+Bảng 3: Đánh giá thành phần vớiαcố định (Beauty 2014 5-core). Val Hit@10 được sử
+dụng chỉ để chọnα∗ = 0.9; các chỉ số kiểm tra sau đó được báo cáo. Hàng RL là đánh giá
+lại của cùng checkpoint ở Bảng 2 và sai khác≲0.001do phương sai qua từng lần chạy
+trong nhánh khám phá ngẫu nhiên lúc đánh giá.
+αVal HR@10 Test HR@10 NDCG@10 ILD
+0.5 0.1071 0.0867 0.0510 0.5826
+0.6 0.1078 0.0886 0.0517 0.5763
+0.7 0.1085 0.0891 0.0520 0.5708
+0.8 0.1084 0.0897 0.0520 0.5662
+0.9∗ 0.10950.0900 0.0523 0.5625
+1.0 0.1090 0.0906 0.0526 0.5585
+RL (thích ứng) 0.1095 0.0900 0.0523 0.5624
+Động lực huấn luyện (Training dynamics).Bảng 4 cho thấy hiệu suất xác thực
+tại các epoch được chọn qua toàn bộ chu trình 100 epoch. Mô hình đạt Val HR@10
+=0.1079ngay từ epoch 1 và tiếp tục cải thiện. Khoảng cách giữa HR@10 xác thực
+và HR@10 kiểm tra cuối cùng phản ánh sự thay đổi phân phối giữa các mục tiêu xác
+thực và kiểm tra dưới phương pháp chia LL2O. Chiềuαcủa tác tử được khởi tạo với
+độ lệch logit(0.9)≈2.197, do đó¯αt ≈0.89ở epoch 0. Do quá trình chuẩn hóa entropy
+(βent = 0.005) và hiệu ứng bất đẳng thức Jensen của việc ép một phân phối Gaussian
+qua hàm sigmoid,¯αt giảm dần từ mức≈0.89trong suốt quá trình huấn luyện. Việc khởi
+tạo này ngăn chặn vấn đề sụp đổα(α-collapse) đã quan sát được ở các lần chạy trước
+(khi¯αt hội tụ về≈0.504bất kể việc khởi tạo ở 0.70, cho thấy tác tử không học được tín
+hiệu đa dạng có ý nghĩa). Bộ chuẩn hóa BC chỉ được áp dụng choηt, do đóα t được tự
+do thay đổi dưới tín hiệu phần thưởng RL duy nhất.
+Đánh đổi giữa tính đa dạng và độ phù hợp (Diversity-relevance trade-off).
+Hình 2 minh họa sự đánh đổi giữa độ phù hợp và tính đa dạng. Phương pháp cơ sở
+ICSRec top-10 trả về 10 sản phẩm tương đồng nhất với vector nhúng truy vấn người
+dùng một cách tham lam, điều này thường tạo thành một cụm chật hẹp trong không
+gian nhúng và dẫn đến tính đa dạng tương đối thấp. Ngược lại, bộ chọn tham lam chú
+12
+
+PAGE 13
+Bảng 4: Val HR@10, NDCG@10, và giá trị trung bình¯αt tại các epoch được chọn (độ
+lệchαcủa tác tử được khởi tạo ở logit(0.9)≈2.197).¯αt biểu thị giá trị trung bình trên
+mini-batch của hành động bị chặn ở cuối mỗi epoch.
+Epoch HR@10 NDCG@10¯α t Epoch HR@10 NDCG@10¯α t
+1 0.1079 0.0638 0.887 50 0.1081 0.0637 0.609
+10 0.1076 0.0633 0.791 75 0.1089 0.0642 0.614
+20 0.1083 0.0633 0.610 100 0.1089 0.0643 0.617
+30 0.1080 0.0638 0.612
+Hình 2: Sự đánh đổi giữa độ phù hợp và tính đa dạng giữa ILD và HR@10. Phương pháp
+cơ sở ICSRec tham lam top-10 (cùng đường ống FAISS-200/h= 20, không xếp hạng lại)
+đóng vai trò là đường cơ sở chỉ dựa trên độ phù hợp.SRSđánh đổi−6.9%HR@10 để
+lấy+10.2%ILD so với phương pháp cơ sở đó.
+13
+
+PAGE 14
+trọng đa dạng của chúng tôi thưởng một cách rõ ràng cho sự đa dạng từng cặp và tạo
+ra điểm số ILD cao hơn nhiều. Điều này minh họa cho sự đánh đổi cố hữu giữa tính đa
+dạng và độ phù hợp được đưa vào bởi giai đoạn RL submodular.
+Khoảng cách giữa tập xác thực và tập kiểm tra (Validation-test gap).
+Khoảng cách xác thực-kiểm tra (0.1079 so với 0.0893,≈1.9điểm phần trăm) phát
+sinh một phần do các mục tiêu xác thực và kiểm tra tuân theo các phân phối khác nhau
+dưới cách chia LL2O; các nghiên cứu tương lai có thể giải quyết vấn đề này thông qua
+việc thích ứng tại thời điểm kiểm tra (test-time adaptation) hoặc thông qua kỹ thuật
+chuẩn hóa mạnh hơn.
+Phần thưởng thưa thớt và trần truy xuất (Sparse reward and retrieval
+ceiling).Khoảng 75-80% các bước huấn luyện chỉ nhận được hình phạt trượt, do sản
+phẩm mục tiêu vắng mặt trong top-200 ứng viên. Bảng 5 định lượng mức trần này
+trên toàn bộ tập kiểm tra (chỉ tính độ thu hồi của Giai đoạn 1, không liên quan đến
+RL/submodular): tỷ lệ người dùng có sản phẩm mục tiêu rơi vào top-mứng viên tăng
+lên cùng vớimnhưng vẫn duy trì ở mức thấp hơn nhiều so với 1.0 ngay cả tạim= 5.000.
+Điều này cho thấy sự thưa thớt của phần thưởng là một hạn chế về mặt truy xuất thay
+vì là một hiện tượng (artifact) của việc định hình phần thưởng; việc thu hẹp khoảng cách
+này sẽ cần các tập ứng viên lớn hơn đáng kể (kéo theo chi phí truy xuất/RL cao hơn)
+hoặc một mô hình truy xuất có độ thu hồi (recall) cao hơn, và chúng tôi nhường vấn đề
+này cho các nghiên cứu tương lai.
+Bảng 5: Trần độ thu hồi truy xuất (Retrieval recall ceiling) so với kích thước tập ứng
+viênm(Beauty 2014 5-core,h= 20, toàn bộ tập kiểm tra,n= 22.363). Recall@m= tỷ
+lệ người dùng trong tập kiểm tra có sản phẩm mục tiêu xuất hiện trong top-mứng viên
+FAISS.
+m100 200 (mặc định) 1.000 5.000
+Recall@m0.2395 0.2994 0.4669 0.7480
+Tỷ lệ trượt (Miss rate) 0.7605 0.7006 0.5331 0.2520
+Ảnh hưởng của chiều dài lịch sử (Effect of history length).Đường ống của
+chúng tôi sử dụngh= 20so vớih= 50của đánh giá ICSRec chính thức, điều này giải
+thích một phần cho sự chênh lệch về độ thu hồi truy xuất; việc mở rộng sang các lịch sử
+dài hơn có thể thu hẹp khoảng cách này.
+Lời cảm ơn (Acknowledgment).Nghiên cứu này được tài trợ bởi Trường Đại học
+Phenikaa, Hà Nội, Việt Nam, theo mã số đề tài PU2025-3-A-02.
+6 Kết luận (Conclusion)
+Trong bài báo này, chúng tôi đã trình bày một khung làm việc ba giai đoạn cho bài toán
+gợi ý tập hợp, kết hợp truy xuất tuần tự dày đặc (dense sequential retrieval), xếp hạng
+lại (reranking), và một bộ tối ưu hóa học tăng cường lấy cảm hứng từ tính submodular
+để xây dựng danh sách cuối cùng. Khác với các phương pháp tiếp cận sử dụng sự đánh
+đổi phù hợp - đa dạng cố định, khung làm việc được đề xuất bộc lộ sự đánh đổi này như
+một tín hiệu điều khiển rõ ràng của bộ tối ưu hóa tập hợp, cho phép cân bằng linh hoạt
+giữa độ chính xác và tính đa dạng.
+14
+
+PAGE 15
+Thông qua thực nghiệm, các kết quả cho thấy rằng một bộ tối ưu hóa tập hợp lấy
+cảm hứng từ submodularity được học có thể cung cấp một cơ chế thiết thực để cải thiện
+tính đa dạng ở cấp độ danh sách trong khi vẫn duy trì được độ chính xác gợi ý cạnh
+tranh. Đánh giá thành phần (ablation) của chúng tôi chỉ ra thêm rằng, trên tập dữ liệu
+này, tham sốαđược học hội tụ về một giá trị toàn cục gần như không đổi, do đó mức
+tăng tính đa dạng là nhờ vào hàm mục tiêu tập hợp submodular chứ không phải do sự
+thích ứngαtrên từng người dùng.
+Các nghiên cứu tương lai sẽ tập trung vào việc mở rộng quy mô khung làm việc cho
+các danh mục lớn hơn, cải thiện sự tích hợp giữa quá trình truy xuất và tối ưu hóa tập
+hợp, thiết kế các tín hiệu phần thưởng bao gồm một thành phần đa dạng rõ ràng để bộ
+điều khiển đánh đổi nhận được tín hiệu học, và phát triển các đảm bảo lý thuyết mạnh
+mẽ hơn cho mục tiêu cấp độ danh sách được đề xuất.
+15

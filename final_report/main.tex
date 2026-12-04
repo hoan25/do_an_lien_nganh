@@ -1,0 +1,167 @@
+% ==============================================================================
+% BÁO CÁO ĐỒ ÁN LIÊN NGÀNH — FINAL REPORT
+% Tái lập và Mở rộng Đánh giá Thực nghiệm Mô hình SRS
+% ==============================================================================
+\documentclass[12pt, a4paper]{report}
+% Keep numbered headings and contents at chapter/section level.
+\setcounter{secnumdepth}{1}
+\setcounter{tocdepth}{1}
+
+% --- Encoding & Language ---
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+
+% --- Font: Times New Roman equivalent ---
+\usepackage{newtxtext}
+
+% --- Page geometry (theo chuẩn trường) ---
+\usepackage{geometry}
+\geometry{a4paper, top=3.5cm, bottom=3.0cm, left=3.5cm, right=2.0cm}
+
+% --- Line spacing 1.5 ---
+\usepackage{setspace}
+\onehalfspacing
+\setlength{\emergencystretch}{2em}
+
+% --- Math ---
+\usepackage{amsmath, amssymb, amsfonts, amsthm}
+\usepackage{newtxmath}
+
+% --- Graphics & Figures ---
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+
+% --- Tables ---
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{makecell}
+\usepackage{longtable}
+% Best reported numerical value in a table comparison group.
+\newcommand{\best}[1]{\textbf{#1}}
+
+% --- Code & Algorithms ---
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+
+% --- TikZ ---
+\usepackage{tikz}
+\usetikzlibrary{calc, positioning, arrows.meta, shapes.geometric}
+
+% --- Citations ---
+\usepackage{cite}
+\usepackage{url}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    filecolor=magenta,
+    urlcolor=blue,
+    citecolor=blue,
+    pdftitle={Báo cáo Đồ án Liên ngành - Tái lập và Mở rộng SRS},
+    pdfpagemode=FullScreen,
+}
+
+% --- Page numbering: centered bottom ---
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+
+% --- Chapter formatting: centered ---
+\usepackage{titlesec}
+\titleformat{\chapter}[display]
+  {\normalfont\Large\bfseries\centering}
+  {\MakeUppercase{\chaptertitlename}\ \thechapter}{20pt}{\LARGE\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{-20pt}{30pt}
+
+% --- Định nghĩa môi trường ---
+\newtheorem{definition}{Định nghĩa}[chapter]
+\newtheorem{theorem}{Định lý}[chapter]
+\newtheorem{remark}{Nhận xét}[chapter]
+
+% --- Cấu hình code ---
+\lstset{
+  backgroundcolor=\color{gray!10},
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  captionpos=b,
+  commentstyle=\color{green!60!black},
+  keywordstyle=\color{blue},
+  stringstyle=\color{red}
+}
+
+% --- Rename captions to Vietnamese ---
+\addto\captionsvietnamese{
+  \renewcommand{\contentsname}{MỤC LỤC}
+  \renewcommand{\listtablename}{DANH MỤC BẢNG BIỂU}
+  \renewcommand{\listfigurename}{DANH MỤC HÌNH ẢNH}
+  \renewcommand{\chaptername}{CHƯƠNG}
+  \renewcommand{\figurename}{Hình}
+  \renewcommand{\tablename}{Bảng}
+  \renewcommand{\bibname}{TÀI LIỆU THAM KHẢO}
+}
+
+% ==============================================================================
+% BẮT ĐẦU TÀI LIỆU
+% ==============================================================================
+\begin{document}
+
+% --- TRANG BÌA (không đánh số) ---
+\input{chapters/00_cover}
+
+% --- Trang phụ ---
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+% --- Lời cảm ơn ---
+\input{chapters/00_loi_cam_on}
+
+% --- Bảng phân công công việc ---
+\input{chapters/00_phan_cong}
+
+% --- Mục lục ---
+\tableofcontents
+
+% --- Danh mục bảng ---
+\listoftables
+\addcontentsline{toc}{chapter}{DANH MỤC BẢNG BIỂU}
+
+% --- Danh mục hình ---
+\listoffigures
+\addcontentsline{toc}{chapter}{DANH MỤC HÌNH ẢNH}
+
+% --- Danh mục thuật ngữ ---
+\input{chapters/00_thuat_ngu}
+
+% --- Tóm tắt ---
+\input{chapters/00_tom_tat}
+
+% ==============================================================================
+% NỘI DUNG CHÍNH
+% ==============================================================================
+\newpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\input{chapters/01_mo_dau}
+\input{chapters/02_tong_quan_tai_lieu}
+\input{chapters/03_co_so_ly_thuyet}
+\input{chapters/04_cai_dat_he_thong}
+\input{chapters/05_ket_qua_thuc_nghiem}
+\input{chapters/06_ket_luan}
+
+% ==============================================================================
+% TÀI LIỆU THAM KHẢO
+% ==============================================================================
+\addcontentsline{toc}{chapter}{TÀI LIỆU THAM KHẢO}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

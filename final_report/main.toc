@@ -1,0 +1,44 @@
+\babel@toc {vietnamese}{}\relax 
+\contentsline {chapter}{LỜI CẢM ƠN}{i}{chapter*.1}%
+\contentsline {chapter}{BẢNG PHÂN CÔNG CÔNG VIỆC}{ii}{chapter*.2}%
+\contentsline {chapter}{DANH MỤC BẢNG BIỂU}{v}{chapter*.5}%
+\contentsline {chapter}{DANH MỤC HÌNH ẢNH}{vi}{chapter*.6}%
+\contentsline {chapter}{DANH MỤC THUẬT NGỮ VÀ VIẾT TẮT}{vii}{chapter*.7}%
+\contentsline {chapter}{TÓM TẮT BÁO CÁO}{viii}{chapter*.8}%
+\contentsline {chapter}{\numberline {1}MỞ ĐẦU}{1}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Bối cảnh và Lý do chọn đề tài}{1}{section.1.1}%
+\contentsline {section}{\numberline {1.2}Mục tiêu nghiên cứu}{1}{section.1.2}%
+\contentsline {section}{\numberline {1.3}Phạm vi đồ án}{2}{section.1.3}%
+\contentsline {section}{\numberline {1.4}Cấu trúc báo cáo}{2}{section.1.4}%
+\contentsline {chapter}{\numberline {2}TỔNG QUAN TÀI LIỆU}{3}{chapter.2}%
+\contentsline {section}{\numberline {2.1}Hệ thống gợi ý tuần tự}{3}{section.2.1}%
+\contentsline {section}{\numberline {2.2}Bài toán Đa dạng hóa Danh sách Gợi ý}{4}{section.2.2}%
+\contentsline {section}{\numberline {2.3}Học tăng cường trong Hệ thống gợi ý}{5}{section.2.3}%
+\contentsline {section}{\numberline {2.4}Định vị đóng góp của SRS trong bối cảnh nghiên cứu}{5}{section.2.4}%
+\contentsline {chapter}{\numberline {3}CƠ SỞ LÝ THUYẾT VÀ MÔ HÌNH SRS}{7}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Hình thành Bài toán Gợi ý Tập hợp}{7}{section.3.1}%
+\contentsline {section}{\numberline {3.2}Khung làm việc Ba Giai đoạn}{7}{section.3.2}%
+\contentsline {section}{\numberline {3.3}Lý thuyết Submodular và Hàm Mục tiêu Tập hợp}{8}{section.3.3}%
+\contentsline {section}{\numberline {3.4}Thuật toán Lựa chọn Tham lam}{9}{section.3.4}%
+\contentsline {section}{\numberline {3.5}Mạng Chính sách Actor-Critic (SAC)}{10}{section.3.5}%
+\contentsline {section}{\numberline {3.6}Các Chỉ số Đánh giá Hiệu năng}{11}{section.3.6}%
+\contentsline {chapter}{\numberline {4}CÀI ĐẶT HỆ THỐNG VÀ THỰC NGHIỆM}{13}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Môi trường huấn luyện GPU}{13}{section.4.1}%
+\contentsline {section}{\numberline {4.2}Dữ liệu thực nghiệm}{13}{section.4.2}%
+\contentsline {section}{\numberline {4.3}Đóng góp hạ tầng mã nguồn}{14}{section.4.3}%
+\contentsline {section}{\numberline {4.4}Siêu tham số thực nghiệm}{15}{section.4.4}%
+\contentsline {section}{\numberline {4.5}Quy trình huấn luyện chi tiết}{15}{section.4.5}%
+\contentsline {section}{\numberline {4.6}Xây dựng ứng dụng web minh họa hệ thống gợi ý}{16}{section.4.6}%
+\contentsline {chapter}{\numberline {5}KẾT QUẢ THỰC NGHIỆM VÀ PHÂN TÍCH}{22}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Kết quả Tái lập trên tập Amazon Beauty}{22}{section.5.1}%
+\contentsline {section}{\numberline {5.2}Kết quả Mở rộng trên tập Amazon Sports \& Outdoors}{23}{section.5.2}%
+\contentsline {section}{\numberline {5.3}Phân tích Đánh đổi Đa dạng Chính xác}{24}{section.5.3}%
+\contentsline {section}{\numberline {5.4}Đường cong huấn luyện}{25}{section.5.4}%
+\contentsline {section}{\numberline {5.5}Hiệu năng hạ tầng và tính khả thi vận hành}{26}{section.5.5}%
+\contentsline {section}{\numberline {5.6}Thảo luận và Giới hạn kết quả}{27}{section.5.6}%
+\contentsline {section}{\numberline {5.7}Kiểm thử và minh họa vận hành webdemo}{27}{section.5.7}%
+\contentsline {chapter}{\numberline {6}KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}{34}{chapter.6}%
+\contentsline {section}{\numberline {6.1}Tổng kết đóng góp}{34}{section.6.1}%
+\contentsline {section}{\numberline {6.2}Hạn chế}{35}{section.6.2}%
+\contentsline {section}{\numberline {6.3}Hướng phát triển tương lai}{35}{section.6.3}%
+\contentsline {chapter}{TÀI LIỆU THAM KHẢO}{36}{section.6.3}%

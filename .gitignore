@@ -1,0 +1,16 @@
+*.pyc
+*.pkl
+*.pt
+*.json
+*.png
+*.jsonl
+*.json.gz
+
+# Training outputs
+__pycache__/
+.pytest_cache/
+output_*/
+retrieval_models/bert4rec/output_*/
+
+# Logs, reports, scratch notes
+stuff/

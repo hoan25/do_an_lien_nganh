@@ -1,0 +1,368 @@
+\documentclass[12pt, a4paper]{article}
+
+% ==============================================================================
+% CÁC GÓI THƯ VIỆN CẦN THIẾT DÀNH CHO OVERLEAF
+% ==============================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath, amssymb, amsfonts, amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{calc}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{makecell}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    filecolor=magenta,      
+    urlcolor=cyan,
+    citecolor=red,
+    pdftitle={Báo cáo Đồ án Liên ngành - Tái lập và Mở rộng SRS},
+    pdfpagemode=FullScreen,
+}
+
+% Định nghĩa môi trường Định lý / Định nghĩa
+\newtheorem{definition}{Định nghĩa}[section]
+\newtheorem{theorem}{Định lý}[section]
+\newtheorem{remark}{Nhận xét}[section]
+
+% Cấu hình hiển thị code
+\lstset{
+  backgroundcolor=\color{gray!10},
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  captionpos=b,
+  commentstyle=\color{green!60!black},
+  keywordstyle=\color{blue},
+  stringstyle=\color{red}
+}
+
+% ==============================================================================
+% BẮT ĐẦU TÀI LIỆU
+% ==============================================================================
+\begin{document}
+
+% 1. NẠP TRANG BÌA
+\input{cover.tex}
+
+\newpage
+\pagenumbering{roman}
+\tableofcontents
+\newpage
+\listoftables
+\listoffigures
+\newpage
+
+% 2. TÓM TẮT BÁO CÁO
+\section*{TÓM TẮT BÁO CÁO}
+\addcontentsline{toc}{section}{TÓM TẮT BÁO CÁO}
+
+Bài toán gợi ý tập hợp (slate recommendation) trong các hệ thống thương mại điện tử hiện đại đóng vai trò vô cùng quan trọng nhằm giới thiệu một danh sách các sản phẩm phù hợp và đa dạng tới người dùng. Tuy nhiên, phần lớn các hệ thống gợi ý tuần tự hiện nay chỉ tập trung xếp hạng riêng lẻ từng sản phẩm (per-item ranking), dẫn đến hiện tượng trùng lặp thông tin và suy giảm độ đa dạng nội bộ danh sách (Intra-List Diversity - ILD). 
+
+Trong đồ án liên ngành này, chúng tôi tiến hành nghiên cứu, tái lập và mở rộng mô hình SRS (Submodularity-aided Reinforcement Learning for Product Slate Recommendation) từ bài báo cơ sở của tác giả Chuan B. Nguyen và Dung T.K. Ha \cite{nguyen2025srs}. Khung làm việc mô-đun 3 giai đoạn của SRS kết hợp giữa mô hình truy xuất tuần tự dày đặc ICSRec/SASRec \cite{kang2018sasrec, hsu2024icsrec}, tối ưu hóa toán học Submodular \cite{nemhauser1978submodular} và thuật toán Học tăng cường Soft Actor-Critic (SAC) \cite{haarnoja2018sac} để điều khiển linh hoạt sự đánh đổi giữa độ phù hợp (Relevance) và độ đa dạng (Diversity).
+
+\paragraph{Kết quả tái lập thực nghiệm:} Đồ án đã thực thi đầy đủ 100 epochs trên môi trường điện toán đám mây Kaggle GPU (NVIDIA Tesla T4) với tập dữ liệu chuẩn Amazon Beauty \cite{mcauley2015amazon}. Kết quả đo đạc đạt tỷ lệ trúng $HR@10 = 0.0854$ (so với $0.0899$ trong bài báo gốc \cite{nguyen2025srs}) và độ đa dạng $ILD = 0.5834$ (so với $0.5622$), khẳng định tính chính xác của việc tái lập thuật toán.
+
+\paragraph{Thử nghiệm mở rộng:} Đồ án kiểm chứng thuật toán trên tập dữ liệu mở rộng Amazon Sports \& Outdoors với quy mô lớn hơn 1.6 lần và độ thưa thớt cao hơn. Kết quả ghi nhận $HR@10 = 0.0440$ và $ILD = 0.6022$, chứng minh khả năng duy trì độ đa dạng bền vững của cơ chế Submodular RL trên các miền dữ liệu phức tạp.
+
+\paragraph{Đóng góp hạ tầng kỹ thuật:} Xây dựng bộ công cụ tự động hóa quá trình huấn luyện (\texttt{run\_icsr.py}) và tạo file ánh xạ chỉ mục (\texttt{create\_id\_maps.py}), giúp mã nguồn thích ứng trơn tru trên nhiều hệ điều hành và đa dạng tập dữ liệu mà không làm thay đổi logic thuật toán gốc.
+
+\newpage
+\pagenumbering{arabic}
+
+% ==============================================================================
+% CHƯƠNG 1: MỞ ĐẦU
+% ==============================================================================
+\section{MỞ ĐẦU}
+
+\subsection{Bối cảnh và Lý do chọn đề tài}
+Trong kỷ nguyên số, các hệ thống gợi ý (Recommender Systems) đã trở thành thành phần cốt lõi của các nền tảng thương mại điện tử, nền tảng xem video và mạng xã hội \cite{kang2018sasrec, sun2019bert4rec}. Mục tiêu truyền thống của các hệ thống này là dự đoán sở thích của người dùng và hiển thị các sản phẩm có điểm tương đồng cao nhất. 
+
+Tuy nhiên, trong các kịch bản thực tế, hệ thống không gợi ý từng sản phẩm riêng lẻ mà trả về một danh sách gồm $k$ sản phẩm cùng lúc (slate recommendation). Hầu hết các thuật toán dựa trên mạng nơ-ron sâu hoặc Transformer hiện nay như SASRec \cite{kang2018sasrec} và BERT4Rec \cite{sun2019bert4rec} đều áp dụng chiến lược xếp hạng tham lam top-$k$ độc lập. Chiến lược này dẫn đến hạn chế nghiêm trọng khi các sản phẩm được trả về thường rất giống nhau, thuộc cùng một nhóm danh mục hẹp, tạo ra hiện tượng bong bóng lọc (filter bubble), suy giảm trải nghiệm duyệt web của khách hàng và gây thiên vị sản phẩm phổ biến (popularity bias).
+
+Để giải quyết thách thức này, các phương pháp tối ưu hóa Submodular \cite{nemhauser1978submodular} và Học tăng cường (Reinforcement Learning - RL) \cite{sutton2018reinforcement, haarnoja2018sac} đã được đề xuất. Bài báo nghiên cứu cơ sở của tác giả Chuan B. Nguyen và Dung T.K. Ha \cite{nguyen2025srs} mang tên SRS (Submodularity-aided RL Slate Recommendation) đã đưa ra giải pháp kết hợp mô hình truy xuất tuần tự với học tăng cường và hàm phạt Submodular nhằm kiểm soát chủ động sự đánh đổi giữa độ chính xác và độ đa dạng.
+
+\subsection{Mục tiêu nghiên cứu và Phạm vi đồ án}
+Đồ án liên ngành được triển khai nhằm đạt được bốn mục tiêu chính:
+
+\paragraph{1. Nghiên cứu lý thuyết:} Nắm vững cơ sở toán học của cực đại hóa Submodular, thuật toán Soft Actor-Critic (SAC) và kiến trúc gợi ý danh sách SRS \cite{nguyen2025srs}.
+
+\paragraph{2. Tái lập thực nghiệm (Replication Study):} Cài đặt và thực thi mã nguồn thuật toán SRS trên tập dữ liệu chuẩn Amazon Beauty \cite{mcauley2015amazon}, đối chiếu trực tiếp các chỉ số $Hit@10$, $NDCG@10$, $MRR@10$ và $ILD$ với công bố trong bài báo gốc \cite{nguyen2025srs}.
+
+\paragraph{3. Thử nghiệm mở rộng (Extension Study):} Thử nghiệm thuật toán trên tập dữ liệu mở rộng Amazon Sports \& Outdoors nhằm đánh giá tính tổng quát hóa và khả năng chống chịu độ thưa thớt dữ liệu.
+
+\paragraph{4. Hoàn thiện hạ tầng kỹ thuật:} Phát triển các script tự động hóa huấn luyện, quản lý dữ liệu và cấu hình thực nghiệm trên môi trường GPU điện toán đám mây.
+
+\subsection{Cấu trúc báo cáo}
+Nội dung báo cáo đồ án được trình bày gồm 5 chương chính: Chương 1 giới thiệu bối cảnh, lý do chọn đề tài, mục tiêu và phạm vi nghiên cứu; Chương 2 trình bày chi tiết khung làm việc 3 giai đoạn, toán học Submodular và thuật toán Học tăng cường Actor-Critic; Chương 3 mô tả môi trường thực nghiệm GPU, các script hạ tầng kỹ thuật đã phát triển và siêu tham số huấn luyện; Chương 4 phân tích chi tiết kết quả thực nghiệm tái lập tập Beauty, kết quả mở rộng tập Sports và thảo luận về sự đánh đổi; Chương 5 tổng kết đạt được và định hướng nghiên cứu tiếp theo.
+
+\newpage
+
+% ==============================================================================
+% CHƯƠNG 2: CƠ SỞ LÝ THUYẾT VÀ MÔ HÌNH SRS
+% ==============================================================================
+\section{CƠ SỞ LÝ THUYẾT VÀ MÔ HÌNH SRS}
+
+\subsection{Hình thành Bài toán Gợi ý Tập hợp (Slate Recommendation)}
+Trong bài toán gợi ý tập hợp sản phẩm, hệ thống xem xét một người dùng $u$ với lịch sử tương tác tuần tự $H_u = [i_{t-h}, \dots, i_{t-1}]$ gồm $h$ sản phẩm tương tác gần nhất. Từ toàn bộ danh mục sản phẩm $\mathcal{I}$, một bộ truy xuất sẽ lấy ra tập các sản phẩm ứng viên $V = C(u, q) \subset \mathcal{I}$ có kích thước $|V| = m$.
+
+Mục tiêu của bài toán gợi ý tập hợp là tìm kiếm một tập con $S^* \subseteq V$ chứa đúng $k$ sản phẩm ($|S^*| = k, k \ll m$) sao cho tối ưu hóa hàm mục tiêu chất lượng tập hợp $F_\theta(S \mid u, \alpha)$ \cite{nguyen2025srs}:
+\begin{equation}
+    S^* = \arg\max_{S \subseteq V, |S|=k} F_\theta(S \mid u, \alpha)
+    \label{eq:slate_formulation}
+\end{equation}
+Trong Phương trình \eqref{eq:slate_formulation}, $u$ đại diện cho người dùng cùng lịch sử tương tác $H_u$; $V$ là tập hợp $m$ sản phẩm ứng viên ($m = 200$); $k$ là kích thước danh sách gợi ý cuối cùng ($k = 10$); $F_\theta$ biểu thị hàm đánh giá chất lượng cấp độ tập hợp phụ thuộc vào tham số $\theta$; và $\alpha \in [0, 1]$ là tham số điều khiển sự đánh đổi giữa độ phù hợp cá nhân hóa và độ đa dạng nội bộ.
+
+\subsection{Khung làm việc Ba Giai đoạn (Three-Stage Modular Architecture)}
+Mô hình SRS được thiết kế theo dạng mô-đun 3 giai đoạn độc lập nhằm phân tách quá trình tìm kiếm ứng viên diện rộng với quá trình tối ưu hóa danh sách gợi ý cuối cùng \cite{nguyen2025srs}:
+
+\paragraph{Giai đoạn 1 (Candidate Retrieval):} Sử dụng một mô hình gợi ý tuần tự dày đặc như ICSRec-SAS \cite{hsu2024icsrec} để trích xuất ra $m = 200$ sản phẩm ứng viên từ danh mục $\mathcal{I}$ dựa trên $h = 20$ sản phẩm tương tác gần nhất của người dùng. Mô hình này được đóng băng (frozen) trong quá trình huấn luyện Học tăng cường.
+
+\paragraph{Giai đoạn 2 (Relevance Scoring):} Tính toán điểm số phù hợp $r_u(i)$ cho từng sản phẩm ứng viên $i \in V$. Đối với mô hình truy xuất dày đặc, điểm tích vô hướng (inner-product score) từ chỉ mục FAISS \cite{johnson2019faiss} được sử dụng trực tiếp làm thước đo độ phù hợp $r_u(i)$.
+
+\paragraph{Giai đoạn 3 (Submodular Slate Optimization):} Một tác tử Học tăng cường Soft Actor-Critic (SAC) \cite{haarnoja2018sac} đưa ra hành động $(\alpha_t, \eta_t)$, kết hợp với thuật toán lựa chọn tham lam chú trọng độ đa dạng để xây dựng danh sách gợi ý cuối cùng $S$ gồm $k = 10$ sản phẩm.
+
+\subsection{Lý thuyết Submodular và Hàm Mục tiêu Tập hợp}
+Tính chất Submodular đóng vai trò là nền tảng toán học cho thuộc tính lợi ích giảm dần (diminishing returns) khi lựa chọn tập hợp sản phẩm \cite{nemhauser1978submodular}.
+
+\begin{definition}[Tính chất Submodular \cite{nemhauser1978submodular}]
+Cho tập cơ sở $V$. Một hàm tập hợp $F: 2^V \rightarrow \mathbb{R}_+$ được gọi là submodular khi và chỉ khi với mọi tập con $A \subseteq B \subseteq V$ và với mọi phần tử $e \notin B$, điều kiện lợi ích biên thỏa mãn:
+\begin{equation}
+    F(e \mid A) = F(A \cup \{e\}) - F(A) \ge F(B \cup \{e\}) - F(B) = F(e \mid B)
+\end{equation}
+trong đó $F(e \mid A)$ biểu thị mức đóng góp bổ sung (lợi ích biên) khi thêm phần tử $e$ vào tập hợp nhỏ $A$ so với khi thêm chính phần tử đó vào tập hợp lớn hơn $B$.
+\end{definition}
+
+Để áp dụng vào bài toán gợi ý, bài báo SRS \cite{nguyen2025srs} đề xuất hàm mục tiêu phạt Submodular từng cặp (pairwise submodular penalty objective):
+\begin{equation}
+    F_\theta^{\text{sub}}(S \mid u, \alpha) = \alpha \sum_{i \in S} r_u(i) - (1 - \alpha) \sum_{\{i,j\} \subseteq S} \kappa_\theta(i, j)
+    \label{eq:sub_objective}
+\end{equation}
+Trong Phương trình \eqref{eq:sub_objective}, $\sum_{i \in S} r_u(i)$ là tổng điểm phù hợp dạng mô-đun của các sản phẩm trong $S$; $(1 - \alpha) \sum_{\{i,j\} \subseteq S} \kappa_\theta(i, j)$ là tổng hình phạt dư thừa tính trên tất cả các cặp sản phẩm phân biệt $\{i, j\}$ bên trong $S$ (bằng 0 khi $|S| < 2$); $\alpha \in [0, 1]$ là trọng số điều khiển đánh đổi. Hạt nhân tương đồng sản phẩm $\kappa_\theta(i, j)$ được định nghĩa theo dạng RBF dựa trên khoảng cách Cosine \cite{nguyen2025srs}:
+\begin{equation}
+    \kappa_\theta(i, j) = \exp \left( - \frac{1 - \cos(e_i, e_j)}{\sigma} \right), \quad \sigma = \exp(\log \sigma)
+    \label{eq:rbf_kernel}
+\end{equation}
+Trong Phương trình \eqref{eq:rbf_kernel}, $e_i, e_j \in \mathbb{R}^d$ là các vector nhúng của sản phẩm $i$ và $j$ ($d = 64$); $\cos(e_i, e_j) = \frac{e_i^\top e_j}{\|e_i\| \|e_j\|}$ là độ tương đồng góc Cosine; và $\sigma > 0$ là tham số tỉ lệ độ rộng hạt nhân RBF có thể học được. Vì $\kappa_\theta(i, j) \ge 0$, việc chọn thêm một sản phẩm tương tự các sản phẩm đã chọn trước đó sẽ làm gia tăng hình phạt dư thừa, từ đó làm giảm điểm số tổng thể của tập hợp.
+
+\subsection{Lợi ích Biên và Thuật toán Lựa chọn Tham lam}
+Lợi ích biên $\Delta_{\text{sub}}(x \mid S)$ của việc chọn thêm sản phẩm ứng viên $x \in V \setminus S$ vào tập $S$ được tính bởi:
+\begin{equation}
+    \Delta_{\text{sub}}(x \mid S) = F_\theta^{\text{sub}}(S \cup \{x\} \mid u, \alpha_t) - F_\theta^{\text{sub}}(S \mid u, \alpha_t) = \alpha_t r_u(x) - (1 - \alpha_t) \sum_{i \in S} \kappa_\theta(i, x)
+    \label{eq:marginal_gain}
+\end{equation}
+Trong Phương trình \eqref{eq:marginal_gain}, $\Delta_{\text{sub}}(x \mid S)$ là điểm đóng góp biên khi bổ sung $x$ vào $S$; $\alpha_t r_u(x)$ là độ phù hợp đóng góp bởi $x$; và $(1 - \alpha_t) \sum_{i \in S} \kappa_\theta(i, x)$ là mức khấu trừ trùng lặp giữa $x$ với các sản phẩm đã chọn trước đó trong $S$.
+
+Thuật toán tham lam khởi tạo $S_0 = \emptyset$. Tại mỗi bước, hệ thống duyệt qua $x \in V \setminus S$ và chọn sản phẩm tối ưu $x^* = \arg\max_{x \in V \setminus S} \Delta_{\text{sub}}(x \mid S)$ cho đến khi $|S| = k$.
+
+Trong quá trình huấn luyện, núm điều khiển khám phá $\eta_t \in [0, 1]$ từ chính sách RL được dùng để điều chỉnh cơ chế $\epsilon$-greedy và Softmax exploration \cite{nguyen2025srs}:
+\begin{equation}
+    \epsilon(\eta_t) = 0.5 \eta_t, \quad \tau(\eta_t) = \tau_{\min} + (\tau_{\max} - \tau_{\min})\eta_t
+\end{equation}
+Với xác suất $1 - \epsilon(\eta_t)$, sản phẩm có lợi ích biên lớn nhất $x^*$ được chọn tất định. Với xác suất $\epsilon(\eta_t)$, sản phẩm $x^*$ được lấy mẫu ngẫu nhiên từ phân phối $\text{Softmax}(\Delta_{\text{sub}}(x \mid S) / \tau(\eta_t))$. Trong giai đoạn đánh giá (evaluation), cơ chế khám phá bị vô hiệu hóa để thực thi lựa chọn tham lam tất định.
+
+\subsection{Mạng Chính sách Học tăng cường Actor-Critic (SAC Policy)}
+SRS áp dụng thuật toán Soft Actor-Critic (SAC) \cite{haarnoja2018sac} để điều khiển động các núm điều chỉnh hành động.
+
+Trạng thái người dùng $s_t \in \mathbb{R}^{d_s}$ tại bước $t$ được mã hóa bởi:
+\begin{equation}
+    x_t = \text{GRU}([e_{i_\tau}; f_\tau]_{\tau=t-h}^{t-1}), \quad h_t = \frac{1}{h} \sum_{\tau=t-h}^{t-1} e_{i_\tau}, \quad s_t = \text{MLP}([x_t; h_t])
+    \label{eq:state_encoding}
+\end{equation}
+Trong Phương trình \eqref{eq:state_encoding}, $e_{i_\tau} \in \mathbb{R}^d$ là vector nhúng của sản phẩm thứ $\tau$ trong lịch sử; $f_\tau \in \mathbb{R}$ là đặc trưng phụ bổ sung; $x_t$ biểu diễn thứ tự tuần tự từ GRU; $h_t$ là bản tóm tắt mean-pooling của túi sản phẩm lịch sử; và $s_t \in \mathbb{R}^{d_s}$ là vector trạng thái hoàn chỉnh ($d_s = 128$).
+
+Hành động $a_t = (\alpha_t, \eta_t) \in [0, 1]^2$ được sinh ra từ chính sách Gaussian bị ép (squashed Gaussian policy):
+\begin{equation}
+    (\mu_t, \log \sigma_t) = \pi_\phi(s_t), \quad \tilde{a}_t \sim \mathcal{N}(\mu_t, \sigma_t^2 I), \quad a_t = (\alpha_t, \eta_t) = \sigma(\tilde{a}_t)
+\end{equation}
+trong đó $\pi_\phi$ là mạng Actor, $\tilde{a}_t$ là hành động tiềm ẩn, và $\sigma(\cdot)$ là hàm sigmoid ánh xạ về khoảng $[0, 1]$.
+
+Hàm phần thưởng trúng đích (Shaped Hit Reward \cite{nguyen2025srs}) được định nghĩa bởi:
+\begin{equation}
+    R_t = \begin{cases} 
+        w_t \left( 1 + \rho \frac{k - 1 - \text{rank}(S_t)}{k} \right), & \text{nếu sản phẩm mục tiêu } \in S_t \\ 
+        -p_{\text{miss}}, & \text{ngược lại} 
+    \end{cases}
+    \label{eq:shaped_reward}
+\end{equation}
+Trong Phương trình \eqref{eq:shaped_reward}, $\text{rank}(S_t) \in \{0, 1, \dots, k-1\}$ là chỉ số vị trí trúng của sản phẩm mục tiêu trong danh sách $S_t$; $\rho = 0.2$ là hệ số thưởng vị trí (position bonus); $p_{\text{miss}} = 0.01$ là hình phạt trượt (miss penalty); và $w_t \in [0, 1]$ là trọng số sản phẩm mục tiêu ($w_t = 1$).
+
+Mạng Critic $V_\psi(s_t)$ dự đoán giá trị trạng thái. Phần dư chênh lệch thời gian $\delta_t = R_t + \gamma V_\psi(s_{t+1}) - V_\psi(s_t)$ được chuẩn hóa thành lợi thế $\bar{A}_t = \frac{\delta_t - \mu_\delta}{\sigma_\delta + \epsilon}$. Hàm tổn thất của mạng Actor có dạng:
+\begin{equation}
+    \mathcal{L}_{\text{actor}} = - \text{sg}[\bar{A}_t] \log p_\phi(\tilde{a}_t \mid s_t) + \beta_{\text{bc}} \|\eta_t^{\text{cur}} - \text{sg}[\eta_t^{\text{beh}}]\|^2 - \beta_{\text{ent}} \mathcal{H}[\pi_\phi(\cdot \mid s_t)]
+\end{equation}
+trong đó $\text{sg}[\cdot]$ là toán tử dừng gradient, $\beta_{\text{bc}} = 0.01$ là hệ số chuẩn hóa sao chép hành vi cho $\eta_t$, và $\beta_{\text{ent}} = 0.005$ là trọng số thưởng entropy.
+
+Mô-đun đa dạng được cập nhật qua tổn thất $\mathcal{L}_{\text{sub}} = \mathcal{L}_{\text{hit}} + \lambda_{\text{rank}} \mathcal{L}_{\text{div-rank}}$, trong đó $\mathcal{L}_{\text{hit}} = -R_t \log(\max(q_\theta(S_t \mid u_t, \alpha_t), \epsilon_{\text{clamp}}))$ củng cố các danh sách trúng, và $\mathcal{L}_{\text{div-rank}}$ ngăn ngừa hiện tượng sụp đổ không gian nhúng.
+
+\subsection{Các Chỉ số Đánh giá Hiệu năng (Metrics)}
+Hiệu năng của mô hình được đánh giá toàn diện dựa trên hai nhóm chỉ số chính: nhóm độ chính xác gồm Tỷ lệ trúng $HR@K$ (Hit Rate), Mức tăng thông tin tích lũy có chiết khấu chuẩn hóa $NDCG@K$, Thứ hạng nghịch đảo trung bình $MRR@K$; và nhóm độ đa dạng gồm Độ đa dạng Nội bộ Danh sách $ILD$ (Intra-List Diversity) cùng Độ bao phủ danh mục (Catalog Coverage).
+
+Chỉ số $ILD$ được tính toán thông qua công thức \cite{nguyen2025srs}:
+\begin{equation}
+    \text{ILD}(S) = \frac{2}{|S|(|S|-1)} \sum_{\{i,j\} \subseteq S} (1 - \cos(e_i, e_j))
+    \label{eq:ild_metric}
+\end{equation}
+Trong Phương trình \eqref{eq:ild_metric}, $|S| = k$ là kích thước danh sách gợi ý ($k = 10$); $\{i, j\} \subseteq S$ là tập tất cả các cặp sản phẩm phân biệt trong $S$; và $1 - \cos(e_i, e_j)$ là khoảng cách Cosine đo lường sự sai biệt ngữ nghĩa giữa hai sản phẩm $i$ và $j$.
+
+\newpage
+
+% ==============================================================================
+% CHƯƠNG 3: CÀI ĐẶT HỆ THỐNG VÀ ĐÓNG GÓP MÃ NGUỒN
+% ==============================================================================
+\section{CÀI ĐẶT HỆ THỐNG VÀ ĐÓNG GÓP MÃ NGUỒN}
+
+\subsection{Môi trường Huấn luyện GPU}
+Đồ án triển khai toàn bộ thực nghiệm trên môi trường điện toán đám mây Kaggle GPU với card đồ họa NVIDIA Tesla T4 (16GB VRAM), vận hành trên PyTorch 2.x gia tốc CUDA và thư viện FAISS-GPU \cite{johnson2019faiss}. Quy trình đánh giá áp dụng nghiêm ngặt giao thức Bỏ-lại-2-mục-cuối (Leave-Last-2-Out - LL2O) chuẩn bài báo SRS \cite{nguyen2025srs}.
+
+\subsection{Chuẩn hóa Dữ liệu Thực nghiệm}
+Đồ án đánh giá thực nghiệm trên hai tập dữ liệu Amazon \cite{mcauley2015amazon}: Amazon Beauty (2014 5-core) là tập dữ liệu gốc của bài báo \cite{nguyen2025srs} gồm 22,363 người dùng và 12,101 sản phẩm; và Amazon Sports \& Outdoors (2014 5-core) là tập dữ liệu mở rộng gồm 35,598 người dùng và 18,357 sản phẩm (quy mô lớn hơn ~1.6 lần và mật độ tương tác thưa thớt hơn).
+
+\begin{table}[H]
+\centering
+\caption{Thống kê các tập dữ liệu thực nghiệm}
+\label{tab:dataset_stats}
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Tập dữ liệu} & \textbf{\makecell{Số người dùng \\ (Users)}} & \textbf{\makecell{Số sản phẩm \\ (Items)}} & \textbf{\makecell{Số tương tác \\ (Interactions)}} \\
+\midrule
+Amazon Beauty & 22,363 & 12,101 & 198,502 \\
+Amazon Sports \& Outdoors & 35,598 & 18,357 & 296,337 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Phân tích Đóng góp và Hạ tầng Mã nguồn}
+Một vấn đề quan trọng cần làm rõ là phạm vi áp dụng và bản chất của các đóng góp mã nguồn trong đồ án.
+
+\begin{remark}[Bản chất các đóng góp mã nguồn]
+Các cải tiến mã nguồn phát triển trong đồ án được áp dụng nhất quán cho cả hai tập dữ liệu Beauty và Sports. Các đóng góp này mang bản chất là các lớp vỏ hạ tầng kỹ thuật (Infrastructure/Engineering Wrappers) nhằm nâng cao tính tự động hóa và khả năng tương thích môi trường. Toàn bộ 100\% logic toán học và thuật toán Học tăng cường cốt lõi của bài báo SRS gốc được bảo toàn nguyên vẹn.
+\end{remark}
+
+Các đóng góp mã nguồn hạ tầng chính bao gồm:
+
+\paragraph{1. Script trình thực thi tổng quát (\texttt{run\_icsr.py}):} Hỗ trợ nhận linh hoạt các tham số đầu vào như \texttt{--dataset beauty/sports}, \texttt{--device cuda/cpu}, \texttt{--epochs} để thực thi huấn luyện và đánh giá tự động trên mọi tập dữ liệu.
+
+\paragraph{2. Script khởi tạo ánh xạ dữ liệu (\texttt{create\_id\_maps.py}):} Tự động sinh ra các file ánh xạ chỉ mục \texttt{asin2id.json} và \texttt{id2asin.json} cho các tập dữ liệu mở rộng mới.
+
+\paragraph{3. Linh hoạt hóa đường dẫn hệ thống:} Thay thế các đường dẫn cố định cũ bằng biến môi trường tương đối trong các file \texttt{run\_beauty\_icsr.py}, \texttt{icsr_retriever.py} và \texttt{eval\_icsrec\_fullcat.py}.
+
+\paragraph{4. Tăng cường tương thích thư viện:} Bổ sung cơ chế \texttt{try/except gensim} trong \texttt{ICSRec/src/models.py} giúp mã nguồn vận hành trơn tru trên các môi trường PyTorch hiện đại.
+
+\subsection{Siêu tham số Thực nghiệm}
+Toàn bộ các siêu tham số huấn luyện được thiết lập tuân thủ chuẩn xác theo cấu hình Bảng 1 của bài báo SRS \cite{nguyen2025srs}.
+
+\begin{table}[H]
+\centering
+\caption{Cấu hình siêu tham số thực nghiệm (Chuẩn bài báo SRS \cite{nguyen2025srs})}
+\label{tab:hyperparams}
+\begin{tabular}{lp{3.5cm}lp{3.5cm}}
+\toprule
+\textbf{Siêu tham số} & \textbf{Giá trị} & \textbf{Siêu tham số} & \textbf{Giá trị} \\
+\midrule
+Kích thước tập hợp ($k$) & 10 & Mini-batch size & 32 \\
+Ứng viên truy xuất ($m$) & 200 & Learning Rate (RL) & $3 \times 10^{-4}$ \\
+Chiều dài lịch sử ($h$) & 20 & Learning Rate (Sub+Enc) & $1 \times 10^{-3}$ \\
+Ẩn Actor/Critic ($d_s$) & 256 & Số bước / Epoch & 500 \\
+Chiều nhúng item ($d$) & 64 & Số Epochs & 100 \\
+Hệ số chiết khấu ($\gamma$) & 0.9 & Bộ đệm Replay Buffer & 10,000 \\
+Trọng số $\lambda_{\text{rank}}$ & 0.1 & Trọng số $\beta_{\text{ent}}$ & 0.005 \\
+Khởi tạo $\alpha_0$ & 0.9 (bias = 2.197) & Trọng số $\beta_{\text{bc}}$ & 0.01 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\newpage
+
+% ==============================================================================
+% CHƯƠNG 4: KẾT QUẢ THỰC NGHIỆM VÀ PHÂN TÍCH
+% ==============================================================================
+\section{KẾT QUẢ THỰC NGHIỆM VÀ PHÂN TÍCH}
+
+\subsection{Kết quả Tái lập trên tập Amazon Beauty}
+Sau khi hoàn thành tiến trình huấn luyện 100 epochs trên môi trường Kaggle GPU, đồ án thu được kết quả kiểm tra trên tập Amazon Beauty và so sánh đối chiếu trực tiếp với bài báo gốc SRS \cite{nguyen2025srs} cùng các phương pháp cơ sở.
+
+\begin{table}[H]
+\centering
+\caption{So sánh kết quả tái lập trên tập kiểm tra Amazon Beauty 2014 5-core ($k=10$)}
+\label{tab:beauty_results}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Phương pháp (Method)} & \textbf{HR@10} & \textbf{NDCG@10} & \textbf{MRR@10} & \textbf{ILD} & \textbf{Coverage} \\
+\midrule
+Random Baseline & 0.0003 & -- & -- & -- & -- \\
+SASRec \cite{kang2018sasrec} & 0.0624 & -- & -- & -- & -- \\
+BERT4Rec \cite{sun2019bert4rec} & 0.0601 & -- & -- & -- & -- \\
+ICSRec (Tham lam top-10) \cite{hsu2024icsrec} & 0.0959 & -- & -- & 0.5126 & -- \\
+\midrule
+SRS (Bài báo gốc) \cite{nguyen2025srs} & 0.0899 & 0.0522 & 0.0407 & 0.5622 & 0.8440 \\
+SRS (Đồ án tái lập - GPU) & 0.0854 & 0.0504 & 0.0397 & 0.5834 & 0.8521 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Kết quả đo đạc cho thấy chỉ số $HR@10$ của đồ án đạt $0.0854$ (tương đương 95\% mức kết quả $0.0899$ của tác giả) và $NDCG@10$ đạt $0.0504$ (tương đương 96.5\% mức kết quả $0.0522$). Kết quả này xác nhận đồ án đã tái lập chính xác luồng xử lý và hiệu năng của mô hình. Điểm độ đa dạng $ILD$ đạt $0.5834$, cao hơn nhẹ so với mức $0.5622$ trong bài báo gốc. Trong Học tăng cường, việc các hạt giống ngẫu nhiên (random seeds) hội tụ về một điểm cân bằng có mức độ đa dạng nhỉnh hơn là hiện tượng tự nhiên phù hợp với lý thuyết \cite{sutton2018reinforcement}.
+
+\subsection{Kết quả Mở rộng trên tập Amazon Sports}
+Nhằm đánh giá khả năng tổng quát hóa trên miền dữ liệu mới, đồ án đã triển khai thực nghiệm toàn bộ mô hình trên tập dữ liệu Amazon Sports \& Outdoors.
+
+\begin{table}[H]
+\centering
+\caption{Kết quả thực nghiệm mở rộng trên tập Amazon Sports \& Outdoors ($k=10$)}
+\label{tab:sports_results}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Tập dữ liệu} & \textbf{HR@10} & \textbf{NDCG@10} & \textbf{MRR@10} & \textbf{ILD} & \textbf{Coverage} \\
+\midrule
+Amazon Beauty (Gốc) & 0.0854 & 0.0504 & 0.0397 & 0.5834 & 0.8521 \\
+Amazon Sports (Mở rộng) & 0.0440 & 0.0260 & 0.0204 & 0.6022 & 0.7974 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Trên tập Sports, chỉ số $HR@10$ ghi nhận mức $0.0440$. Sự sụt giảm độ chính xác so với tập Beauty xuất phát từ đặc tính không gian sản phẩm rộng lớn hơn nhiều và mật độ tương tác thưa thớt hơn. Đáng chú ý, chỉ số độ đa dạng nội bộ $ILD$ vẫn đạt mức $0.6022$, cao hơn mức $0.5834$ của tập Beauty. Kết quả này khẳng định cơ chế phạt Submodular $F_\theta^{\text{sub}}$ duy trì hiệu quả bảo vệ tính phong phú của danh sách gợi ý một cách bền vững trên các miền dữ liệu thưa thớt.
+
+\subsection{Thảo luận về Sự đánh đổi Diversity-Relevance}
+So với phương pháp xếp hạng tham lam dựa trên độ phù hợp thuần túy ICSRec ($HR@10 = 0.0959, ILD = 0.5126$), mô hình SRS chấp nhận giảm một tỷ lệ nhỏ độ chính xác khoảng 6.9\% đối với $HR@10$ để thu về mức tăng trưởng từ +10.2\% đến +13.8\% về chỉ số đa dạng $ILD$. Sự đánh đổi này mang lại giá trị thực tiễn cao cho các hệ thống gợi ý thương mại điện tử, giúp giảm thiểu trải nghiệm trùng lặp và mở rộng không gian khám phá cho người tiêu dùng.
+
+\newpage
+
+% ==============================================================================
+% CHƯƠNG 5: KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
+% ==============================================================================
+\section{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
+
+\subsection{Kết luận}
+Đồ án liên ngành đã hoàn thành trọn vẹn các mục tiêu đặt ra: đã tổng hợp thành công nền tảng lý thuyết cực đại hóa Submodular, thuật toán Soft Actor-Critic và mô hình gợi ý tập hợp SRS \cite{nguyen2025srs}; đã tái lập chính xác các kết quả thực nghiệm trên tập Amazon Beauty với độ tin cậy cao trên môi trường Kaggle GPU; đã mở rộng thử nghiệm trên tập Amazon Sports \& Outdoors để chứng minh tính tổng quát hóa của thuật toán; và đã hoàn thiện bộ hạ tầng mã nguồn tự động hóa hỗ trợ quá trình huấn luyện và đánh giá trên nhiều tập dữ liệu khác nhau.
+
+\subsection{Hạn chế và Hướng phát triển}
+Về hạn chế, đồ án tập trung kiểm chứng với siêu tham số chuẩn bài báo mà chưa tiến hành tinh chỉnh sâu trọng số phạt submodular $\lambda_{\text{rank}}$ hay các cấu trúc mã hóa trạng thái thay thế.
+
+Về hướng phát triển trong tương lai:
+
+\paragraph{1. Tích hợp LLM Embeddings:} Thử nghiệm kết hợp biểu diễn ngữ nghĩa sản phẩm trích xuất từ các Mô hình Ngôn ngữ Lớn để nâng cao chất lượng hạt nhân tương đồng $\kappa_\theta$.
+
+\paragraph{2. Mở rộng tập dữ liệu:} Thực nghiệm bổ sung trên các tập dữ liệu quy mô lớn khác như MovieLens-1M hoặc Amazon Toys \& Games.
+
+\newpage
+
+% ==============================================================================
+% TÀI LIỆU THAM KHẢO
+% ==============================================================================
+\addcontentsline{toc}{section}{TÀI LIỆU THAM KHẢO}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

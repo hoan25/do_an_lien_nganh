@@ -1,0 +1,15 @@
+PAGE 1
+0.51 0.52 0.53 0.54 0.55 0.56
+ a d ng (ILD)
+0.089
+0.090
+0.091
+0.092
+0.093
+0.094
+0.095
+0.096 chính xác (HR@10)
+ICSRec Tham lam
+SRS (  án)
+S  ánh i Diversity - Relevance
+(Amazon Beauty)
